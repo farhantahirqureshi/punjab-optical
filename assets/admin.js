@@ -32,7 +32,22 @@ async function change(repo, p, empty, fn, message) {
     catch (e) { if ((e.status === 409 || e.status === 422) && n < 4) { await new Promise(r => setTimeout(r, 700 * (n + 1))); continue; } throw e; }
   }
 }
-const saveStore = async (fn, msg) => { if (demo) { fn(S); return; } S = prep(await change(CONFIG.repo, 'data/store.json', null, d => fn(prep(d)), msg)); };
+// Website changes go up as ONE commit: product list, photos and preview pages together.
+// add = { path: Blob | text }, drop = [paths]. Starts from the newest copy, so two phones can work at once.
+async function saveStore(fn, msg, add = {}, drop = []) {
+  if (demo) { fn(S); return; }
+  const R = CONFIG.repo, send = (p, b, method = 'POST') => api(R, p, { method, body: JSON.stringify(b) }), tree = [];
+  for (const [path, v] of Object.entries(add)) { const bytes = typeof v === 'string' ? new TextEncoder().encode(v) : new Uint8Array(await v.arrayBuffer()); tree.push({ path, mode: '100644', type: 'blob', sha: (await send('/git/blobs', { content: b64(bytes), encoding: 'base64' })).sha }); }
+  for (let n = 0; ; n++) {
+    const head = (await api(R, '/git/ref/heads/main')).object.sha, base = (await api(R, '/git/commits/' + head)).tree.sha, all = await api(R, `/git/trees/${base}?recursive=1`), have = new Map(all.tree.map(t => [t.path, t.sha]));
+    const blob = await api(R, '/git/blobs/' + have.get('data/store.json')), d = prep(JSON.parse(new TextDecoder().decode(unb64(blob.content.replace(/\s/g, ''))))), next = fn(d) || d;
+    const used = p => next.products.some(x => x.images?.includes(p)) || next.banner?.image === p;
+    const t = await send('/git/trees', { base_tree: base, tree: [...tree, { path: 'data/store.json', mode: '100644', type: 'blob', content: JSON.stringify(next, null, 1) + '\n' }, ...drop.filter(p => have.has(p) && !used(p) && !(p in add)).map(path => ({ path, mode: '100644', type: 'blob', sha: null }))] });
+    const c = await send('/git/commits', { message: msg, tree: t.sha, parents: [head] });
+    try { await send('/git/refs/heads/main', { sha: c.sha }, 'PATCH'); S = next; return; }
+    catch (e) { if ((e.status === 409 || e.status === 422) && n < 4) { await new Promise(r => setTimeout(r, 700 * (n + 1))); continue; } throw e; }
+  }
+}
 const saveOrders = async (fn, msg) => { if (demo) { O = fn(O) || O; return; } O = await change(CONFIG.ordersRepo, 'orders.json', [], fn, msg); };
 const why = e => e.status === 0 ? 'No internet. Internet check kar ke dobara try karein.' : e.status === 401 ? 'The secret key has expired or is wrong. Shop page se disconnect kar ke nayi key lagayein.' : e.status === 403 || e.status === 404 ? 'The key does not have permission. Dono repositories aur Contents: Read and write check karein.' : 'Save nahi hua. Ek minute baad dobara try karein.';
 async function work(btn, label, fn) {
@@ -134,6 +149,7 @@ function products() {
   const n = S.products.filter(p => p.sample).length;
   view.innerHTML = `<div class="headrow"><h1>Products</h1><a class="pill teal" href="#add">${ICON.plus} Add product</a></div>
   ${n ? `<div class="warn"><p>${n} sample products are on the website. Un ki prices asli nahi hain. Apna stock add karne ke baad inhein hata dein.</p><div class="acts"><button class="pill teal" id="nos">Remove all samples</button></div></div>` : ''}
+  ${S.products.some(p => !p.share && !p.sample) ? '<div class="warn"><p>Kuch products ki WhatsApp picture nahi bani. Yeh button dabayein, sab ki ban jayegi.</p><div class="acts"><button class="pill teal" id="mk">Make WhatsApp pictures</button></div></div>' : ''}
   <div class="find">${ICON.search}<input type="search" placeholder="Search products" aria-label="Search products" value="${esc(pq)}"></div><div class="chips">${[['all', 'All'], ...Object.entries(TYPES), ['out', 'Sold out']].map(([k, l]) => `<button data-t="${k}" class="${k === pt ? 'on' : ''}">${l} ${S.products.filter(p => k === 'all' || (k === 'out' ? p.soldOut : p.type === k)).length}</button>`).join('')}</div><div id="list"></div>`;
   $$('[data-t]').forEach(b => b.onclick = () => { pt = b.dataset.t; const x = $('.chips').scrollLeft; products(); $('.chips').scrollLeft = x; });
   const draw = () => { $('#list').innerHTML = S.products.filter(p => (pt === 'all' || (pt === 'out' ? p.soldOut : p.type === pt)) && `${p.name} ${p.id} ${TYPES[p.type]} ${p.specs?.brand || ''}`.toLowerCase().includes(pq.toLowerCase())).map(p => `<article class="item"><img src="${esc(src(p.images?.[0]))}" alt="" loading="lazy"><div><h2>${esc(p.name)}</h2><p class="meta">${rs(p.price)}, ${esc(TYPES[p.type] || '')}, ${esc(p.id)}${p.sample ? ', <b>sample</b>' : ''}${p.soldOut ? ', <b>sold out</b>' : ''}</p><div class="acts"><a class="pill line" href="#edit/${esc(p.id)}">Edit</a><button class="pill grey" data-so="${esc(p.id)}">${p.soldOut ? 'Back in stock' : 'Sold out'}</button><a class="pill grey" href="#copy/${esc(p.id)}">Copy</a><button class="pill grey" data-top="${esc(p.id)}">Show first</button><button class="pill red" data-del="${esc(p.id)}">Delete</button></div></div></article>`).join('') || '<p class="empty">No products found.</p>';
@@ -141,10 +157,24 @@ function products() {
     $$('[data-top]').forEach(b => b.onclick = async () => { const id = b.dataset.top; if (await work(b, 'Saving…', () => saveStore(s => { const i = s.products.findIndex(p => p.id === id); if (i > 0) s.products.unshift(...s.products.splice(i, 1)); }, `${id}: show first`))) { live('This item now shows first'); draw(); } });
     $$('[data-del]').forEach(b => b.onclick = async () => { const p = S.products.find(p => p.id === b.dataset.del); if (!await ask('Delete this product?', `"${p.name}" website se hat jayega.`, 'Delete')) return; if (await work(b, 'Deleting…', () => remove([p]))) { live('Product deleted'); products(); } }); };
   draw(); $('.find input').oninput = e => { pq = e.target.value; draw(); };
+  if ($('#mk')) $('#mk').onclick = async e => { if (await work(e.target, 'Making pictures…', async () => { const add = {}, ids = []; for (const p of S.products.filter(p => !p.share && !p.sample).slice(0, 40)) try { Object.assign(add, await shareFiles(p, src(p.images?.[0]))); ids.push(p.id); } catch {} await saveStore(s => { s.products.forEach(p => { if (ids.includes(p.id)) p.share = true; }); }, 'Make WhatsApp pictures', add); })) { live('Pictures are ready'); products(); } };
   if (n) $('#nos').onclick = async e => { if (!await ask('Remove all samples?', `${n} sample products website se hat jayenge. Aap ke apne products wahin rahenge.`, 'Remove samples')) return; if (await work(e.target, 'Removing…', () => remove(S.products.filter(p => p.sample)))) { live('Samples removed'); products(); } };
 }
-async function remove(ps) { const ids = ps.map(p => p.id); await saveStore(s => { s.products = s.products.filter(p => !ids.includes(p.id)); }, 'Delete ' + ids.join(', ')); await dropPhotos(ps.flatMap(p => p.images || [])); }
-async function dropPhotos(list) { if (demo) return; for (const p of list) if (/^images\/(products|banner)\/[\w.-]+$/.test(p) && !S.products.some(x => x.images?.includes(p)) && S.banner?.image !== p) try { const f = await file(CONFIG.repo, p); await file(CONFIG.repo, p, { method: 'DELETE', body: JSON.stringify({ message: 'Remove unused photo', sha: f.sha }) }); } catch {} }
+const mine = p => /^images\/(products|banner)\/[\w.-]+$/.test(p);
+const remove = ps => { const ids = ps.map(p => p.id); return saveStore(s => { s.products = s.products.filter(p => !ids.includes(p.id)); }, 'Delete ' + ids.join(', '), {}, ps.flatMap(p => [...(p.images || []).filter(mine), `p/${p.id}.html`, `p/${p.id}.jpg`])); };
+/* The card WhatsApp shows when a product link is sent */
+async function shareCard(p, photo) {
+  const im = new Image(); im.src = photo; await im.decode(); await Promise.all(['700 40px Instrument', '600 40px Instrument'].map(f => document.fonts.load(f)));
+  const c = document.createElement('canvas'); c.width = 1200; c.height = 630; const g = c.getContext('2d'), font = (w, n) => { g.font = `${w} ${n}px Instrument, sans-serif`; g.letterSpacing = (-n * .045) + 'px'; };
+  g.fillStyle = '#034C4A'; g.fillRect(0, 0, 1200, 630); g.textBaseline = 'alphabetic';
+  g.save(); g.beginPath(); g.roundRect(520, 30, 650, 570, 54); g.clip(); g.fillStyle = '#EFEFF0'; g.fillRect(520, 30, 650, 570); const k = Math.max(650 / im.width, 570 / im.height), w = im.width * k, h = im.height * k; g.drawImage(im, 520 + (650 - w) / 2, 30 + (570 - h) / (im.height > im.width ? 4 : 2), w, h); g.restore();
+  g.fillStyle = '#F5BE1E'; font(700, 40); g.fillText('Punjab Optical', 50, 92);
+  let size = 68, lines; for (; ; size -= 4) { font(700, size); lines = ['']; for (const word of p.name.split(/\s+/)) { const t = (lines.at(-1) + ' ' + word).trim(); if (g.measureText(t).width <= 430 || !lines.at(-1)) lines[lines.length - 1] = t; else lines.push(word); } if ((lines.length <= 4 && lines.every(l => g.measureText(l).width <= 440)) || size <= 32) break; }
+  g.fillStyle = '#fff'; lines.slice(0, 6).forEach((l, i) => g.fillText(l, 50, 200 + i * size * 1.04, 440));
+  font(700, 60); g.fillText(rs(p.price), 50, 572, 440); if (p.oldPrice > p.price) { font(600, 34); g.fillStyle = '#ffffffb0'; const t = rs(p.oldPrice), tw = g.measureText(t).width; g.fillText(t, 50, 502); g.fillRect(48, 490, tw + 2, 3); }
+  return new Promise(r => c.toBlob(r, 'image/jpeg', .86));
+}
+const shareFiles = async (p, photo) => ({ [`p/${p.id}.jpg`]: await shareCard(p, photo), [`p/${p.id}.html`]: sharePage(p, Date.now().toString(36)) });
 async function shrink(f, turn = 0) {
   let bmp; try { bmp = await createImageBitmap(f, { imageOrientation: 'from-image' }); } catch { const e = new Error('photo'); e.friendly = 'This photo type does not open. Us ka screenshot le kar wo add karein.'; throw e; }
   const k = Math.min(1, 1200 / Math.max(bmp.width, bmp.height)), w = Math.round(bmp.width * k), h = Math.round(bmp.height * k), c = document.createElement('canvas'); [c.width, c.height] = turn ? [h, w] : [w, h];
@@ -152,7 +182,7 @@ async function shrink(f, turn = 0) {
   const blob = await new Promise(r => c.toBlob(b => b?.type === 'image/webp' ? r(b) : c.toBlob(r, 'image/jpeg', .84), 'image/webp', .84));
   return { blob, url: URL.createObjectURL(blob) };
 }
-async function upload(ph, dir, name) { const path = `images/${dir}/${name}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}.${ph.blob.type === 'image/webp' ? 'webp' : 'jpg'}`; if (!demo) await put(CONFIG.repo, path, b64(new Uint8Array(await ph.blob.arrayBuffer())), 'Add photo'); fresh[path] = ph.url; ph.path = path; delete ph.blob; return path; }
+const named = (ph, dir, name) => { const path = `images/${dir}/${name}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}.${ph.blob.type === 'image/webp' ? 'webp' : 'jpg'}`; fresh[path] = ph.url; ph.path = path; return path; };
 const pick = (name, o, on, type) => `<div class="opts">${Object.entries(o).map(([k, l]) => `<label><input type="${type}" name="${name}" value="${esc(k)}" ${on.includes(k) ? 'checked' : ''}><span>${name === 'colors' ? `<i style="background:${l}"></i>${k}` : l}</span></label>`).join('')}</div>`;
 function edit(id, copy) {
   const from = id && S.products.find(p => p.id === id), old = copy ? null : from; if (id && !from) { location.hash = 'products'; return; }
@@ -179,10 +209,10 @@ function edit(id, copy) {
     if (!photos.length) return ask('Add a photo', 'Kam az kam ek photo chahiye.', 'OK', ''); if (!name) { await ask('Write the name', 'Product ka naam likhein.', 'OK', ''); return f.name.focus(); } if (!price) { await ask('Write the price', 'Price sirf numbers mein likhein, jaise 2500.', 'OK', ''); return f.price.focus(); }
     const nid = old?.id || 'P' + Date.now().toString(36).slice(-6).toUpperCase();
     if (await work($('.savebar button'), 'Saving, please wait…', async () => {
-      for (const x of photos) if (!x.path) await upload(x, 'products', nid);
-      const rec = { id: nid, name, type: d.get('type'), who: d.getAll('who'), price, oldPrice: num(d.get('oldPrice')) > price ? num(d.get('oldPrice')) : null, desc: d.get('desc').trim(), images: photos.map(x => x.path), colors: d.getAll('colors'), featured: d.has('featured'), soldOut: old?.soldOut || false, specs: Object.fromEntries((SPECS[d.get('type')] || []).map(([k]) => [k, sv[k]]).filter(x => x[1])) };
-      await saveStore(s => { const i = s.products.findIndex(x => x.id === nid); i < 0 ? s.products.unshift(rec) : s.products[i] = rec; }, `${old ? 'Edit' : 'Add'} ${name}`);
-      if (old) await dropPhotos(p.images.filter(x => !rec.images.includes(x))); })) { dirty = false; live('Saved. It shows on the website in about 1 minute'); location.hash = 'products'; } };
+      const add = {}; for (const x of photos) { if (!x.path) named(x, 'products', nid); if (x.blob) add[x.path] = x.blob; }
+      const rec = { id: nid, name, type: d.get('type'), who: d.getAll('who'), price, oldPrice: num(d.get('oldPrice')) > price ? num(d.get('oldPrice')) : null, desc: d.get('desc').trim(), images: photos.map(x => x.path), colors: d.getAll('colors'), featured: d.has('featured'), soldOut: old?.soldOut || false, share: true, specs: Object.fromEntries((SPECS[d.get('type')] || []).map(([k]) => [k, sv[k]]).filter(x => x[1])) };
+      Object.assign(add, await shareFiles(rec, photos[0].url));
+      await saveStore(s => { const i = s.products.findIndex(x => x.id === nid); i < 0 ? s.products.unshift(rec) : s.products[i] = rec; }, `${old ? 'Edit' : 'Add'} ${name}`, add, old ? p.images.filter(x => mine(x) && !rec.images.includes(x)) : []); })) { dirty = false; live('Saved. It shows on the website in about 1 minute'); location.hash = 'products'; } };
 }
 /* ---------- Message ---------- */
 const READY = { 'Eid sale': 'Eid Mubarak! Special Eid sale is on now', 'New stock': 'New stock has arrived', 'Shop closed': 'The shop is closed today. You can still order on WhatsApp', 'Ramzan timing': 'Ramzan Mubarak! Shop timings have changed. Ask us on WhatsApp' };
@@ -196,7 +226,7 @@ function message() {
   draw(); f.oninput = () => dirty = true;
   $$('[data-m]').forEach(x => x.onclick = () => { f.text.value = READY[x.dataset.m]; f.on.checked = true; dirty = true; f.text.focus(); });
   f.onsubmit = async e => { e.preventDefault(); const d = new FormData(f); if (d.has('on') && !d.get('text').trim()) return ask('Write the message', 'Message khali hai. Kuch likhein ya isay band kar dein.', 'OK', '');
-    if (await work($('.savebar button'), 'Saving, please wait…', async () => { if (ph && !ph.path) await upload(ph, 'banner', 'banner'); const was = b.image; await saveStore(s => { s.announcement = { on: d.has('on'), text: d.get('text').trim() }; s.banner = { title: d.get('title').trim(), text: d.get('btext').trim(), button: d.get('button').trim(), goto: d.get('goto'), image: ph?.path || '' }; }, 'Update message'); if (was && was !== ph?.path) await dropPhotos([was]); })) { dirty = false; live('Saved. It shows on the website in about 1 minute'); message(); } };
+    if (await work($('.savebar button'), 'Saving, please wait…', async () => { const add = {}, was = b.image; if (ph && !ph.path) named(ph, 'banner', 'banner'); if (ph?.blob) add[ph.path] = ph.blob; await saveStore(s => { s.announcement = { on: d.has('on'), text: d.get('text').trim() }; s.banner = { title: d.get('title').trim(), text: d.get('btext').trim(), button: d.get('button').trim(), goto: d.get('goto'), image: ph?.path || '' }; }, 'Update message', add, was && was !== ph?.path && mine(was) ? [was] : []); })) { dirty = false; live('Saved. It shows on the website in about 1 minute'); message(); } };
 }
 /* ---------- Shop ---------- */
 function settings() {
