@@ -6,7 +6,7 @@ const prod = id => S.products.find(p => p.id === id);
 const img = (p, i = 0) => esc(p.images?.[i] || 'images/site/mark.png');
 const waLink = t => `https://wa.me/${waNum(S.shop.whatsapp)}${t ? '?text=' + encodeURIComponent(t) : ''}`;
 let tt; const toast = m => { const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('show'), 2400); };
-const saveCart = () => { ls.set('po-cart', cart); const n = cart.reduce((a, c) => a + c.qty, 0); $$('.count').forEach(e => { e.textContent = n; e.hidden = !n; }); };
+const saveCart = () => { ls.set('po-cart', cart); const n = cart.reduce((a, c) => a + c.qty, 0); $$('.count').forEach(e => { if (n > +e.textContent && S) { e.classList.remove('bump'); void e.offsetWidth; e.classList.add('bump'); } e.textContent = n; e.hidden = !n; }); };
 const addCart = (id, qty = 1, color = '', rx = false) => { const h = cart.find(c => c.id === id && c.color === color && c.rx === rx); h ? h.qty = Math.min(99, h.qty + qty) : cart.push({ id, qty, color, rx }); saveCart(); };
 const priceHtml = p => `${rs(p.price)}${p.oldPrice > p.price ? `<s>${rs(p.oldPrice)}</s>` : ''}`;
 const tag = p => p.soldOut ? '<span class="tag out">Sold out</span>' : p.sample ? '<span class="tag">Sample</span>' : '';
@@ -49,7 +49,7 @@ function detail(id) {
   const put = () => addCart(p.id, qty, color, !!$('#rx')?.checked);
   $('#back').onclick = () => history.length > 1 ? history.back() : location.hash = '#/';
   $('#share').onclick = async () => { const url = location.href; try { if (navigator.share) await navigator.share({ title: p.name, url }); else { await navigator.clipboard.writeText(url); toast('Link copied'); } } catch {} };
-  $$('[data-t]').forEach(b => b.onclick = () => { $('.stage img').src = p.images[b.dataset.t]; $$('[data-t]').forEach(x => x.classList.toggle('on', x === b)); });
+  $$('[data-t]').forEach(b => b.onclick = () => { const g = $('.stage img'); g.src = p.images[b.dataset.t]; g.classList.remove('swap'); void g.offsetWidth; g.classList.add('swap'); $$('[data-t]').forEach(x => x.classList.toggle('on', x === b)); });
   $$('[data-c]').forEach(b => b.onclick = () => { color = b.dataset.c; $$('[data-c]').forEach(x => x.classList.toggle('on', x === b)); });
   $$('[data-q]').forEach(b => b.onclick = () => { qty = Math.min(99, Math.max(1, qty + +b.dataset.q)); $('.step b').textContent = qty; });
   if (!p.soldOut) { $('#add').onclick = () => { put(); toast('Added to cart'); }; $('#now').onclick = () => { put(); location.hash = '#/cart'; }; }
@@ -99,15 +99,35 @@ function route() {
   if (page !== 'cart') sent = null;
   let seen; try { seen = sessionStorage.getItem('po-in'); } catch {}
   const wide = matchMedia('(min-width:900px)').matches, hero = page === 'home' && (wide || !seen);
-  $('#hero').hidden = !hero; document.body.classList.toggle('in-hero', hero); document.body.classList.toggle('on-p', page === 'p');
+  $('#hero').hidden = !hero; $('#hero').style.transform = ''; document.body.classList.toggle('in-hero', hero); document.body.classList.toggle('on-p', page === 'p');
   ({ home, shop: () => shop(decodeURIComponent(b)), p: () => detail(decodeURIComponent(b)), cart: cartPage, contact })[page]();
   $$('.dock a').forEach(e => { const on = e.dataset.tab === (page === 'p' ? 'shop' : page); e.classList.toggle('on', on); on ? e.setAttribute('aria-current', 'page') : e.removeAttribute('aria-current'); });
+  view.classList.remove('enter'); void view.offsetWidth; view.classList.add('enter'); if (page === 'home') reveal();
   scrollTo(0, 0); if (!first) view.focus({ preventScroll: true }); first = false;
 }
-$('#heroGo').onclick = () => { try { sessionStorage.setItem('po-in', 1); } catch {} if (matchMedia('(min-width:900px)').matches) view.scrollIntoView({ behavior: 'smooth' }); else { $('#hero').hidden = true; document.body.classList.remove('in-hero'); scrollTo(0, 0); } };
+// Sections further down the first page come in softly, once
+const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+const seer = 'IntersectionObserver' in window && !calm && new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('seen'); e.target.classList.remove('wait'); seer.unobserve(e.target); } }), { rootMargin: '0px 0px -30px' });
+let shown = false;
+function reveal() { if (!seer || shown) return; shown = true; $$('.head,.cats,.look,.card', view).forEach(e => { e.classList.add('wait'); seer.observe(e); }); }
+// Opening screen: swipe either way, scroll, or tap
+const hero = $('#hero'), phone = () => !matchMedia('(min-width:900px)').matches;
+function enter(dir = -1) {
+  try { sessionStorage.setItem('po-in', 1); } catch {}
+  if (!phone()) return view.scrollIntoView({ behavior: calm ? 'auto' : 'smooth' });
+  if (hero.dataset.go) return; hero.dataset.go = 1; hero.classList.remove('drag'); hero.style.transform = `translateY(${dir * 105}%)`;
+  setTimeout(() => { hero.hidden = true; hero.style.transform = ''; delete hero.dataset.go; document.body.classList.remove('in-hero'); }, calm ? 0 : 420);
+}
+$('#heroGo').onclick = () => enter();
+let y0 = null, dy = 0;
+hero.addEventListener('touchstart', e => { if (phone() && !hero.dataset.go) { y0 = e.touches[0].clientY; dy = 0; hero.classList.add('drag'); } }, { passive: true });
+hero.addEventListener('touchmove', e => { if (y0 === null) return; e.preventDefault(); dy = e.touches[0].clientY - y0; hero.style.transform = `translateY(${dy}px)`; }, { passive: false });
+const drop = () => { if (y0 === null) return; y0 = null; hero.classList.remove('drag'); if (Math.abs(dy) > 60) enter(Math.sign(dy)); else hero.style.transform = ''; };
+hero.addEventListener('touchend', drop); hero.addEventListener('touchcancel', drop);
+hero.addEventListener('wheel', e => { if (phone() && Math.abs(e.deltaY) > 8) enter(-1); }, { passive: true });
 document.addEventListener('click', e => { const a = e.target.closest('[data-add]'), n = e.target.closest('[data-now]'), id = (a || n)?.dataset[a ? 'add' : 'now']; if (!id) return; addCart(id, 1, prod(id).colors?.[0] || ''); a ? toast('Added to cart') : location.hash = '#/cart'; });
 fetch('data/store.json?t=' + Math.floor(Date.now() / 30000)).then(r => { if (!r.ok) throw 0; return r.json(); }).then(d => {
   S = d; const w = $('#waTop'); w.href = waLink(); w.target = '_blank'; w.rel = 'noopener';
-  if (S.announcement?.on && S.announcement.text) { $('#strip').textContent = S.announcement.text; $('#strip').hidden = false; }
+  if (S.announcement?.on && S.announcement.text) { $('#strip').textContent = S.announcement.text; $('#strip').hidden = false; document.body.style.setProperty('--strip', $('#strip').offsetHeight + 'px'); }
   saveCart(); addEventListener('hashchange', route); route();
 }).catch(() => { $('#hero').hidden = true; view.innerHTML = '<p class="empty">The shop could not load. Check your internet and open the page again.</p>'; });
