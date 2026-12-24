@@ -5,7 +5,20 @@ const CONFIG = {
   ordersRepo: 'punjab-optical-orders', // private: customer orders
   site: 'https://punjabopticalcenter.com/'
 };
-const TYPES = { glasses: 'Glasses', sunglasses: 'Sunglasses', lenses: 'Lenses', watches: 'Watches' };
+const TYPES = { glasses: 'Glasses', sunglasses: 'Sunglasses', lenses: 'Lenses', contacts: 'Contact lenses', watches: 'Watches', smart: 'Smart watches' };
+const SHAPES = ['Round', 'Square', 'Rectangle', 'Cat-eye', 'Pilot', 'Oval', 'Geometric'];
+// Extra details shown on the product page. Every one is optional.
+const FRAME = [['brand', 'Brand', ''], ['shape', 'Shape', SHAPES], ['material', 'Material', 'Metal'], ['size', 'Size on the arm', '52-18-140'], ['warranty', 'Warranty', '']];
+const SPECS = {
+  glasses: FRAME, sunglasses: [...FRAME.slice(0, 4), ['uv', 'Sun protection', 'UV400'], FRAME[4]],
+  lenses: [['brand', 'Brand', ''], ['coating', 'Coating', 'Anti-glare'], ['power', 'Numbers available', '-6.00 to +4.00'], ['warranty', 'Warranty', '']],
+  contacts: [['brand', 'Brand', ''], ['wear', 'Use for', 'Monthly'], ['pack', 'In the box', '1 pair'], ['power', 'Numbers available', '0.00 to -6.00']],
+  watches: [['brand', 'Brand', ''], ['dial', 'Dial size', '40 mm'], ['strap', 'Strap', 'Leather'], ['water', 'Water resistance', '3 ATM'], ['warranty', 'Warranty', '']],
+  smart: [['brand', 'Brand', ''], ['screen', 'Screen', '1.8 inch'], ['battery', 'Battery', '5 days'], ['works', 'Works with', 'Android and iPhone'], ['calls', 'Calling', 'Bluetooth calling'], ['water', 'Water resistance', 'IP68'], ['warranty', 'Warranty', '']]
+};
+// Shop settings that can be left empty in the admin panel
+const SHOP = { name: 'Punjab Optical Center', whatsapp: '', address: '', map: '', hours: '', deliveryFee: null, freeOver: null, deliveryTime: '', payment: '', returnDays: null, facebook: '', instagram: '', tiktok: '', eyeTest: false, lensOptions: [] };
+const prep = d => { d.shop = { ...SHOP, ...d.shop }; d.products ||= []; d.reviews ||= []; return d; };
 const WHO = { women: 'Women', men: 'Men', kids: 'Kids' };
 const COLORS = { Black: '#111', Brown: '#7a4a2b', Gold: '#d9ad57', Silver: '#b9c0c3', 'Rose gold': '#dfa48f', Grey: '#7d8588', Blue: '#2f7fd1', Green: '#4f8a45', Red: '#c5342b', Pink: '#ec8fb0', Purple: '#7c55a8', White: '#fff', Clear: '#e6e4da' };
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -16,23 +29,30 @@ const b64 = bytes => { let s = ''; for (let i = 0; i < bytes.length; i += 8192) 
 const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 const ls = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }, del(k) { try { localStorage.removeItem(k); } catch {} } };
 // An order travels inside the WhatsApp message as a link. The part after # is never sent to any server.
-const packOrder = o => b64(new TextEncoder().encode(JSON.stringify([1, o.id, o.at, o.name, o.phone, o.city, o.address, o.note, o.pickup ? 1 : 0, o.items.map(i => [i.id, i.name, i.color || '', i.qty, i.price, i.rx ? 1 : 0])]))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const packOrder = o => b64(new TextEncoder().encode(JSON.stringify([2, o.id, o.at, o.name, o.phone, o.city, o.address, o.note, o.pickup ? 1 : 0, o.items.map(i => [i.id, i.name, i.color || '', i.qty, i.price, i.rx || 0, i.lens || '', i.lensPrice ?? null]), o.delivery ?? null]))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const unpackOrder = s => {
   try {
     const a = JSON.parse(new TextDecoder().decode(unb64(s.replace(/-/g, '+').replace(/_/g, '/'))));
-    if (a[0] !== 1 || !/^PO-[\w-]{4,24}$/.test(a[1]) || !Array.isArray(a[9]) || !a[9].length) return null;
-    const t = (v, n) => String(v ?? '').slice(0, n);
-    return { id: a[1], at: Number(a[2]) || Date.now(), name: t(a[3], 80), phone: t(a[4], 20), city: t(a[5], 60), address: t(a[6], 300), note: t(a[7], 400), pickup: !!a[8],
-      items: a[9].slice(0, 40).map(i => ({ id: t(i[0], 30), name: t(i[1], 120), color: t(i[2], 30), qty: Math.min(99, Math.max(1, Number(i[3]) || 1)), price: Math.max(0, Number(i[4]) || 0), rx: !!i[5] })) };
+    if (![1, 2].includes(a[0]) || !/^PO-[\w-]{4,24}$/.test(a[1]) || !Array.isArray(a[9]) || !a[9].length) return null;
+    const t = (v, n) => String(v ?? '').slice(0, n), n = v => v === null || v === undefined ? null : Math.max(0, Number(v) || 0);
+    return { id: a[1], at: Number(a[2]) || Date.now(), name: t(a[3], 80), phone: t(a[4], 20), city: t(a[5], 60), address: t(a[6], 300), note: t(a[7], 400), pickup: !!a[8], delivery: n(a[10]),
+      items: a[9].slice(0, 40).map(i => ({ id: t(i[0], 30), name: t(i[1], 120), color: t(i[2], 30), qty: Math.min(99, Math.max(1, Number(i[3]) || 1)), price: Math.max(0, Number(i[4]) || 0), rx: Array.isArray(i[5]) ? i[5].slice(0, 9).map(v => t(v, 8)) : i[5] ? 'photo' : '', lens: t(i[6], 60), lensPrice: n(i[7]) })) };
   } catch { return null; }
 };
-const orderTotal = o => o.items.reduce((n, i) => n + i.price * i.qty, 0);
+const itemTotal = i => (i.price + (i.lensPrice || 0)) * i.qty;
+const orderTotal = o => o.items.reduce((n, i) => n + itemTotal(i), 0) + (o.delivery || 0);
+// Eye number: [R sph, R cyl, R axis, R add, L sph, L cyl, L axis, L add, PD]
+const rxText = rx => { if (!Array.isArray(rx)) return ''; const eye = (n, o) => { const p = ['SPH', 'CYL', 'Axis', 'Add'].map((l, i) => rx[o + i] ? `${l} ${rx[o + i]}` : '').filter(Boolean); return p.length ? `${n}: ${p.join(', ')}` : ''; }; return [eye('Right', 0), eye('Left', 4), rx[8] ? `PD ${rx[8]}` : ''].filter(Boolean).join(' / '); };
 const I = (p, extra = '') => `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ${extra}>${p}</svg>`;
 const ICON = {
   home: I('<path d="M4 10.5 12 4l8 6.5V19a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19z"/><path d="M9.5 16.5h5"/>'),
   search: I('<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>'),
   cart: I('<path d="M3 4.5h2.2l2.3 11h10l2-8H6"/><circle cx="9" cy="19.5" r="1.3"/><circle cx="16.5" cy="19.5" r="1.3"/>'),
   person: I('<circle cx="12" cy="8" r="3.7"/><path d="M5 20c.6-3.8 3.3-5.8 7-5.8s6.400 2 7 5.8z"/>'),
+  heart: I('<path d="M12 20S4 15 4 9.300A4.300 4.300 0 0 1 12 7a4.300 4.300 0 0 1 8 2.300C20 15 12 20 12 20z"/>'),
+  filter: I('<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>'),
+  menu: I('<path d="M4 7h16M4 12h16M4 17h16"/>'), next: I('<path d="m9.500 5.500 6.500 6.500-6.500 6.500"/>'),
+  eye: I('<path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="3"/>'), copy: I('<path d="M9 9h11v11H9zM5 15H4V4h11v1"/>'), print: I('<path d="M7 9V4h10v5M7 17H4V9h16v8h-3M7 14h10v6H7z"/>'), help: I('<circle cx="12" cy="12" r="8.500"/><path d="M9.500 9.500a2.500 2.500 0 1 1 3.700 2.200c-.8.450-1.200.9-1.200 1.800M12 16.500v.1"/>'),
   back: I('<path d="m14.500 5.500-6.500 6.500 6.500 6.500"/>'),
   share: I('<path d="M12 15V4m0 0L8 8m4-4 4 4M5 13v6h14v-6"/>'),
   plus: I('<path d="M12 5v14M5 12h14"/>'), minus: I('<path d="M5 12h14"/>'), close: I('<path d="m6 6 12 12M18 6 6 18"/>'),

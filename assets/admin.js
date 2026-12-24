@@ -1,5 +1,6 @@
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const view = $('#view'), KEY = 'po-key';
+if (location.protocol === 'http:' && !/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) location.protocol = 'https:';
 let S = null, O = [], demo = false, dirty = false, busy = false, pending = null;
 $$('[data-i]').forEach(e => e.innerHTML = ICON[e.dataset.i]);
 let tt; const toast = m => { const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('show'), 3500); };
@@ -31,7 +32,7 @@ async function change(repo, p, empty, fn, message) {
     catch (e) { if ((e.status === 409 || e.status === 422) && n < 4) { await new Promise(r => setTimeout(r, 700 * (n + 1))); continue; } throw e; }
   }
 }
-const saveStore = async (fn, msg) => { if (demo) { fn(S); return; } S = await change(CONFIG.repo, 'data/store.json', null, fn, msg); };
+const saveStore = async (fn, msg) => { if (demo) { fn(S); return; } S = prep(await change(CONFIG.repo, 'data/store.json', null, d => fn(prep(d)), msg)); };
 const saveOrders = async (fn, msg) => { if (demo) { O = fn(O) || O; return; } O = await change(CONFIG.ordersRepo, 'orders.json', [], fn, msg); };
 const why = e => e.status === 0 ? 'No internet. Internet check kar ke dobara try karein.' : e.status === 401 ? 'The secret key has expired or is wrong. Shop page se disconnect kar ke nayi key lagayein.' : e.status === 403 || e.status === 404 ? 'The key does not have permission. Dono repositories aur Contents: Read and write check karein.' : 'Save nahi hua. Ek minute baad dobara try karein.';
 async function work(btn, label, fn) {
@@ -48,59 +49,91 @@ function connect() {
   <form id="con"><input type="text" name="username" value="${esc(CONFIG.owner)}" autocomplete="username" hidden><label class="f">Secret key<input name="key" type="password" autocomplete="current-password" required placeholder="github_pat_…"></label><button class="pill teal big">Connect</button></form>
   <p style="margin:14px 0 26px"><button class="pill line big" id="look">Look around without a key</button></p>
   <div class="box"><h2>How to make the key</h2><ol class="steps"><li>Sign in to GitHub as <code>${esc(CONFIG.owner)}</code>, then open <a href="https://github.com/settings/personal-access-tokens/new?name=Shop+admin&amp;description=Punjab+Optical+admin+panel&amp;expires_in=365&amp;contents=write" target="_blank" rel="noopener">this ready-made form</a>. Name, expiry aur permission pehle se bhare hue hain</li><li>Under Repository access choose <b>Only select repositories</b>, then pick <code>${CONFIG.repo}</code> and <code>${CONFIG.ordersRepo}</code></li><li>Check that Permissions shows <b>Contents: Read and write</b></li><li>Press <b>Generate token</b>, copy it and paste it above</li></ol><p class="help">Key kisi ko na bhejein. Jis ke paas key hai wo website badal sakta hai.</p></div>`;
-  $('#look').onclick = async () => { demo = true; S = await (await fetch('data/store.json')).json(); O = demoOrders(); start(); };
+  $('#look').onclick = async () => { demo = true; S = prep(await (await fetch('data/store.json')).json()); O = demoOrders(); start(); };
   $('#con').onsubmit = e => { e.preventDefault(); const k = e.target.key.value.trim(); work($('#con button'), 'Checking…', async () => {
     let a, b; try { a = await api(CONFIG.repo, '', { key: k }); b = await api(CONFIG.ordersRepo, '', { key: k }); } catch (x) { if (x.status === 401) x.friendly = 'This key is not correct. Poori key dobara copy kar ke paste karein.'; if (x.status === 404) x.friendly = `The key cannot open both repositories. Key banate waqt ${CONFIG.repo} aur ${CONFIG.ordersRepo} dono select karein.`; throw x; }
     if (b.private === false) { const x = new Error('public'); x.friendly = `${CONFIG.ordersRepo} is public. Customers ke address sab ko nazar aa sakte hain, is liye pehle isay private karein.`; throw x; }
     if (a.permissions && a.permissions.push === false) throw new ApiError(403);
     ls.set(KEY, k); await load(); }).then(ok => ok && start()); };
 }
-const demoOrders = () => [{ id: 'PO-DEMO-1', at: Date.now() - 36e5, name: 'Demo customer', phone: '0300 0000000', city: 'Multan', address: 'Demo address', note: '', pickup: false, status: 'new', items: [{ id: 'S04', name: 'Green glass frame', color: 'Green', qty: 1, price: 4200, rx: true }] }];
+const demoOrders = () => [{ id: 'PO-DEMO-1', at: Date.now() - 36e5, name: 'Demo customer', phone: '0300 0000000', city: 'Multan', address: 'Demo address', note: '', pickup: false, delivery: null, status: 'new', items: [{ id: 'S04', name: 'Green glass frame', color: 'Green', qty: 1, price: 4200, rx: ['-1.50', '-0.50', '90', '', '-1.25', '', '', '', '62'], lens: '', lensPrice: null }] }];
 async function load() {
   const [s, o] = await Promise.all([readJson(CONFIG.repo, 'data/store.json'), readJson(CONFIG.ordersRepo, 'orders.json').catch(e => { if (e.status === 404) return { data: [] }; throw e; })]);
-  S = s.data; O = o.data;
+  S = prep(s.data); O = o.data;
 }
 /* ---------- Orders ---------- */
-const ST = { new: 'New', confirmed: 'Confirmed', done: 'Delivered', cancelled: 'Cancelled' };
-let filter = 'all';
+const ST = { new: 'New', confirmed: 'Confirmed', sent: 'Sent', done: 'Delivered', cancelled: 'Cancelled' };
+const stName = o => o.status === 'sent' && o.pickup ? 'Ready to collect' : ST[o.status] || '';
+let filter = 'all', oq = '';
 const count = () => { const n = O.filter(o => o.status === 'new').length; $('#newCount').textContent = n; $('#newCount').hidden = !n; };
 async function addOrder(o) {
-  if (O.some(x => x.id === o.id)) { toast('This order is already saved'); return; }
+  if (O.some(x => x.id === o.id)) { pending = null; toast('This order is already saved'); return; }
   const ok = await work(null, '', () => saveOrders(list => { if (!list.some(x => x.id === o.id)) list.unshift({ ...o, status: 'new' }); return list; }, 'Add order ' + o.id));
-  if (ok) { pending = null; filter = 'all'; toast(demo ? 'Demo only, nothing was saved' : 'Order saved'); if (page() === 'orders') orders(); else location.hash = 'orders'; }
+  if (ok) { pending = null; filter = 'all'; oq = ''; toast(demo ? 'Demo only, nothing was saved' : 'Order saved'); if (page() === 'orders') orders(); else location.hash = 'orders'; }
 }
 function priceNote(o) {
-  const bad = o.items.filter(i => { const p = S.products.find(p => p.id === i.id); return p && p.price !== i.price; });
-  return bad.length ? `<p class="warn">Check the price: ${bad.map(i => `${esc(i.name)} is ${rs(S.products.find(p => p.id === i.id).price)} on the website now`).join(', ')}.</p>` : '';
+  const bad = o.items.flatMap(i => { const p = S.products.find(p => p.id === i.id), l = i.lens && S.shop.lensOptions.find(l => l.name === i.lens); return [...(p && p.price !== i.price ? [`${esc(i.name)} is ${rs(p.price)} on the website now`] : []), ...(l && (l.price || null) !== (i.lensPrice || null) ? [`${esc(l.name)} lens is ${l.price ? rs(l.price) : 'without a price'} on the website now`] : [])]; });
+  return bad.length ? `<p class="warn">Check the price: ${bad.join(', ')}.</p>` : '';
+}
+const rxTable = rx => Array.isArray(rx) ? `<table class="rxt"><tr><th></th><th>SPH</th><th>CYL</th><th>Axis</th><th>Add</th></tr>${[['Right', 0], ['Left', 4]].map(([n, k]) => `<tr><th>${n}</th>${[0, 1, 2, 3].map(x => `<td>${esc(rx[k + x] || '-')}</td>`).join('')}</tr>`).join('')}${rx[8] ? `<tr><th>PD</th><td colspan="4">${esc(rx[8])}</td></tr>` : ''}</table>` : '';
+const TELL = { new: o => `I have received your order ${o.id}. The total is ${rs(orderTotal(o))}${o.delivery === null || o.delivery === undefined ? (o.pickup ? '' : ' without delivery') : ''}. Shall I confirm it?`, confirmed: o => `your order ${o.id} is confirmed. The total is ${rs(orderTotal(o))}. We will message you when it is ready.`, sent: o => o.pickup ? `your order ${o.id} is ready. You can collect it from the shop.` : `your order ${o.id} has been sent.`, done: o => `thank you for your order ${o.id}. We hope you like it.`, cancelled: o => `your order ${o.id} has been cancelled.` };
+const NEXT = { new: ['confirmed', () => 'Confirm order'], confirmed: ['sent', o => o.pickup ? 'Ready to collect' : 'Mark as sent'], sent: ['done', o => o.pickup ? 'Collected' : 'Mark as delivered'] };
+const day = t => new Date(t).toDateString();
+function stats() {
+  const now = new Date(), m = O.filter(o => { const d = new Date(o.at); return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear() && o.status !== 'cancelled'; }), done = m.filter(o => o.status === 'done');
+  return `<dl class="stats"><div><dt>Today</dt><dd>${O.filter(o => day(o.at) === day(now) && o.status !== 'cancelled').length}</dd></div><div><dt>This month</dt><dd>${m.length}</dd></div><div><dt>Delivered this month</dt><dd>${rs(done.reduce((n, o) => n + orderTotal(o), 0))}</dd></div></dl>`;
 }
 function orders() {
-  count(); const list = O.filter(o => filter === 'all' || o.status === filter).sort((a, b) => b.at - a.at);
-  view.innerHTML = `<div class="headrow"><h1>Orders</h1><button class="pill teal" id="paste">${ICON.plus} Add from WhatsApp</button></div>
+  count();
+  view.innerHTML = `<div class="headrow"><h1>Orders</h1><button class="pill teal" id="paste">${ICON.plus} Add from WhatsApp</button></div>${stats()}
   <p class="help">WhatsApp pe order aaye to message ke aakhir wale link pe tap karein. Order yahan khud save ho jayega.</p>
-  <div class="chips">${[['all', 'All'], ...Object.entries(ST)].map(([k, l]) => `<button data-f="${k}" class="${k === filter ? 'on' : ''}">${l} ${k === 'all' ? O.length : O.filter(o => o.status === k).length}</button>`).join('')}</div><div style="margin-top:14px">
-  ${list.slice(0, 200).map(o => { const w = waNum(o.phone), hi = encodeURIComponent(`Assalam o Alaikum ${o.name}, this is Punjab Optical about your order ${o.id}.`); return `<article class="order ${o.status === 'new' ? 'new' : ''}"><header><div><h2>${esc(o.name)}</h2><p class="meta">${new Date(o.at).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true })}<br>${esc(o.id)}</p></div><span class="st ${esc(o.status)}">${ST[o.status] || ''}</span></header>
-  <ul>${o.items.map(i => { const p = S.products.find(p => p.id === i.id); return `<li><img src="${esc(src(p?.images?.[0]))}" alt=""><span>${esc(i.name)}<small>${esc([i.color, i.qty + ' pcs', i.rx ? 'with eye number' : ''].filter(Boolean).join(', '))}</small></span><b>${rs(i.price * i.qty)}</b></li>`; }).join('')}</ul>
-  <p class="tot"><span>Total</span><span>${rs(orderTotal(o))}</span></p>${priceNote(o)}<p class="addr">${o.pickup ? 'Will visit the shop' : esc([o.address, o.city].filter(Boolean).join(', '))}${o.note ? '\nNote: ' + esc(o.note) : ''}</p>
+  <div class="find">${ICON.search}<input type="search" placeholder="Name, mobile or order number" aria-label="Search orders" value="${esc(oq)}"></div>
+  <div class="chips">${[['all', 'All'], ...Object.entries(ST)].map(([k, l]) => `<button data-f="${k}" class="${k === filter ? 'on' : ''}">${l} ${k === 'all' ? O.length : O.filter(o => o.status === k).length}</button>`).join('')}</div><div id="ol"></div>${O.length ? `<p class="acts"><button class="pill grey" id="csv">Download all orders for Excel</button></p>` : ''}`;
+  const draw = () => {
+    const q = oq.trim().toLowerCase(), dig = q.replace(/\D/g, ''), list = O.filter(o => (filter === 'all' || o.status === filter) && (!q || `${o.name} ${o.id} ${o.city}`.toLowerCase().includes(q) || dig.length > 3 && waNum(o.phone).includes(dig.replace(/^0/, '')))).sort((a, b) => b.at - a.at);
+    $('#ol').innerHTML = list.slice(0, 200).map(o => { const w = waNum(o.phone), hi = encodeURIComponent(`Assalam o Alaikum ${o.name}, ${(TELL[o.status] || TELL.new)(o)}\nPunjab Optical`), nx = NEXT[o.status], id = esc(o.id); return `<article class="order ${o.status === 'new' ? 'new' : ''}"><header><div><h2>${esc(o.name)}</h2><p class="meta">${new Date(o.at).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true })}<br>${id}</p></div><span class="st ${esc(o.status)}">${stName(o)}</span></header>
+  <ul>${o.items.map(i => { const p = S.products.find(p => p.id === i.id); return `<li><img src="${esc(src(p?.images?.[0]))}" alt=""><span>${esc(i.name)}<small>${esc([i.color, i.qty + ' pcs'].filter(Boolean).join(', '))}</small>${i.lens ? `<small>${esc(i.lens)}${i.lensPrice ? ', + ' + rs(i.lensPrice) : ''}</small>` : ''}${i.rx && !Array.isArray(i.rx) ? '<small><b>Eye number: photo on WhatsApp</b></small>' : ''}</span><b>${rs(itemTotal(i))}</b></li>${rxTable(i.rx)}`; }).join('')}</ul>
+  ${o.pickup ? '' : `<p class="del"><span>Delivery</span><span>${o.delivery === null || o.delivery === undefined ? 'Not set' : o.delivery ? rs(o.delivery) : 'Free'} <button data-fee="${id}">Change</button></span></p>`}<p class="tot"><span>Total</span><span>${rs(orderTotal(o))}</span></p>${priceNote(o)}<p class="addr">${o.pickup ? 'Will visit the shop' : esc([o.address, o.city].filter(Boolean).join(', '))}${o.note ? '\nCustomer note: ' + esc(o.note) : ''}</p>${o.memo ? `<p class="memo">${esc(o.memo)}</p>` : ''}
   <div class="acts"><a class="pill wa" target="_blank" rel="noopener" href="https://wa.me/${w}?text=${hi}">${ICON.wa} WhatsApp</a><a class="pill line" href="tel:+${w}">${ICON.phone} Call</a></div>
-  <div class="acts">${o.status === 'new' ? `<button class="pill teal" data-s="confirmed" data-id="${esc(o.id)}">Confirm order</button>` : ''}${o.status === 'confirmed' ? `<button class="pill teal" data-s="done" data-id="${esc(o.id)}">Mark as delivered</button>` : ''}${o.status === 'new' || o.status === 'confirmed' ? `<button class="pill red" data-s="cancelled" data-id="${esc(o.id)}">Cancel order</button>` : `<button class="pill grey" data-s="new" data-id="${esc(o.id)}">Open again</button><button class="pill red" data-s="delete" data-id="${esc(o.id)}">Delete</button>`}</div></article>`; }).join('') || '<p class="empty">No orders here yet.</p>'}</div>`;
-  $$('[data-f]').forEach(b => b.onclick = () => { filter = b.dataset.f; orders(); });
-  $$('[data-s]').forEach(b => b.onclick = async () => { const { s, id } = b.dataset;
-    if (s === 'cancelled' && !await ask('Cancel this order?', 'Baad mein "Open again" se wapas khol sakte hain.', 'Cancel order', 'Go back')) return;
-    if (s === 'delete' && !await ask('Delete this order?', 'Yeh order list se hat jayega.', 'Delete')) return;
-    if (await work(b, 'Saving…', () => saveOrders(l => s === 'delete' ? l.filter(o => o.id !== id) : (l.forEach(o => { if (o.id === id) o.status = s; }), l), `Order ${id}: ${s}`))) { live(s === 'delete' ? 'Order deleted' : 'Order saved as ' + ST[s].toLowerCase()); orders(); } });
+  <div class="acts">${nx ? `<button class="pill teal" data-s="${nx[0]}" data-id="${id}">${nx[1](o)}</button>` : ''}<button class="pill grey" data-print="${id}">${ICON.print} Print</button><button class="pill grey" data-memo="${id}">${o.memo ? 'Edit my note' : 'Add my note'}</button></div>
+  <div class="acts small">${nx ? `<button data-s="cancelled" data-id="${id}">Cancel order</button>` : `<button data-s="new" data-id="${id}">Open again</button><button data-s="delete" data-id="${id}">Delete</button>`}</div></article>`; }).join('') || `<p class="empty">${O.length ? 'No orders match this.' : 'No orders here yet.'}</p>`;
+    const save = (b, id, fn, msg, done) => work(b, 'Saving…', () => saveOrders(l => { l.forEach(o => { if (o.id === id) fn(o); }); return l; }, msg)).then(ok => { if (ok) { live(done); orders(); } });
+    $$('[data-s]').forEach(b => b.onclick = async () => { const { s: st, id } = b.dataset;
+      if (st === 'cancelled' && !await ask('Cancel this order?', 'Baad mein "Open again" se wapas khol sakte hain.', 'Cancel order', 'Go back')) return;
+      if (st === 'delete') { if (await ask('Delete this order?', 'Yeh order list se hat jayega.', 'Delete') && await work(b, 'Deleting…', () => saveOrders(l => l.filter(o => o.id !== id), `Order ${id}: delete`))) { live('Order deleted'); orders(); } return; }
+      save(b, id, o => { o.status = st; }, `Order ${id}: ${st}`, 'Order saved. Tap WhatsApp to tell the customer'); });
+    const box = v => `<textarea rows="3" maxlength="400" aria-label="Text">${esc(v)}</textarea>`;
+    $$('[data-memo]').forEach(b => b.onclick = async () => { const id = b.dataset.memo, t = await ask('My note', 'Sirf aap ko nazar aayega, customer ko nahi.', 'Save note', 'Cancel', box(O.find(o => o.id === id).memo || '')); if (t !== false) save(b, id, o => { o.memo = String(t).trim(); }, `Order ${id}: note`, 'Note saved'); });
+    $$('[data-fee]').forEach(b => b.onclick = async () => { const id = b.dataset.fee, t = await ask('Delivery charges', 'Sirf number likhein. Free delivery ke liye 0 likhein.', 'Save', 'Cancel', box(O.find(o => o.id === id).delivery ?? '')); if (t === false) return; const v = String(t).replace(/\D/g, ''); if (!v) return ask('Write a number', 'Jaise 250. Free ke liye 0.', 'OK', ''); save(b, id, o => { o.delivery = +v; }, `Order ${id}: delivery`, 'Delivery saved'); });
+    $$('[data-print]').forEach(b => b.onclick = () => slip(O.find(o => o.id === b.dataset.print)));
+  };
+  draw(); $('.find input').oninput = e => { oq = e.target.value; draw(); };
+  $$('[data-f]').forEach(b => b.onclick = () => { filter = b.dataset.f; const x = $('.chips').scrollLeft; orders(); $('.chips').scrollLeft = x; });
+  if ($('#csv')) $('#csv').onclick = csv;
   $('#paste').onclick = async () => { const t = await ask('Add from WhatsApp', 'Customer ka poora message copy kar ke yahan paste karein.', 'Add order', 'Cancel', '<textarea rows="6" aria-label="WhatsApp message"></textarea>'); if (t === false) return; const m = String(t).match(/#o=([\w-]+)/), o = m && unpackOrder(m[1]); o ? addOrder(o) : ask('No order found', 'Message ka aakhri link bhi copy hona chahiye. Poora message dobara copy karein.', 'OK', ''); };
+}
+function slip(o) {
+  $('#slip').innerHTML = `<h1>Punjab Optical</h1><p>${esc([S.shop.address, S.shop.whatsapp].filter(Boolean).join(', '))}</p><hr><p><b>${esc(o.id)}</b><br>${new Date(o.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}</p><p>${esc(o.name)}<br>${esc(o.phone)}<br>${o.pickup ? 'Collect from shop' : esc([o.address, o.city].filter(Boolean).join(', '))}</p><table><tr><th>Item</th><th>Qty</th><th>Amount</th></tr>${o.items.map(i => `<tr><td>${esc(i.name)}${i.color ? ', ' + esc(i.color) : ''}${i.lens ? '<br>' + esc(i.lens) : ''}</td><td>${i.qty}</td><td>${rs(itemTotal(i))}</td></tr>`).join('')}${o.delivery ? `<tr><td colspan="2">Delivery</td><td>${rs(o.delivery)}</td></tr>` : ''}<tr><th colspan="2">Total</th><th>${rs(orderTotal(o))}</th></tr></table>${o.items.map(i => rxTable(i.rx)).join('')}<p>Thank you</p>`;
+  window.print();
+}
+function save2(name, text, type) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click(); }
+function csv() {
+  const c = v => { v = String(v ?? '').replace(/\s*\n\s*/g, ' '); if (/^[=+\-@\t]/.test(v)) v = "'" + v; return `"${v.replace(/"/g, '""')}"`; };
+  save2('punjab-optical-orders.csv', '\ufeff' + [['Order', 'Date', 'Status', 'Name', 'Mobile', 'City', 'Address', 'Items', 'Delivery', 'Total', 'My note'], ...O.map(o => [o.id, new Date(o.at).toLocaleDateString('en-GB'), stName(o), o.name, waNum(o.phone), o.city, o.address, o.items.map(i => `${i.name} x ${i.qty}`).join('; '), o.delivery ?? '', orderTotal(o), o.memo])].map(r => r.map(c).join(',')).join('\r\n'), 'text/csv');
 }
 /* ---------- Products ---------- */
 const fresh = {}; // photos just uploaded: the website needs a minute before it can show them
 const src = p => fresh[p] || p || 'images/site/mark.png';
-let pq = '';
+let pq = '', pt = 'all';
 function products() {
   const n = S.products.filter(p => p.sample).length;
   view.innerHTML = `<div class="headrow"><h1>Products</h1><a class="pill teal" href="#add">${ICON.plus} Add product</a></div>
   ${n ? `<div class="warn"><p>${n} sample products are on the website. Un ki prices asli nahi hain. Apna stock add karne ke baad inhein hata dein.</p><div class="acts"><button class="pill teal" id="nos">Remove all samples</button></div></div>` : ''}
-  <div class="find">${ICON.search}<input type="search" placeholder="Search products" aria-label="Search products" value="${esc(pq)}"></div><div id="list"></div>`;
-  const draw = () => { $('#list').innerHTML = S.products.filter(p => `${p.name} ${p.id} ${p.type}`.toLowerCase().includes(pq.toLowerCase())).map(p => `<article class="item"><img src="${esc(src(p.images?.[0]))}" alt="" loading="lazy"><div><h2>${esc(p.name)}</h2><p class="meta">${rs(p.price)}, ${esc(TYPES[p.type] || '')}, ${esc(p.id)}${p.sample ? ', <b>sample</b>' : ''}${p.soldOut ? ', <b>sold out</b>' : ''}</p><div class="acts"><a class="pill line" href="#edit/${esc(p.id)}">Edit</a><button class="pill grey" data-so="${esc(p.id)}">${p.soldOut ? 'Back in stock' : 'Sold out'}</button><button class="pill red" data-del="${esc(p.id)}">Delete</button></div></div></article>`).join('') || '<p class="empty">No products found.</p>';
+  <div class="find">${ICON.search}<input type="search" placeholder="Search products" aria-label="Search products" value="${esc(pq)}"></div><div class="chips">${[['all', 'All'], ...Object.entries(TYPES), ['out', 'Sold out']].map(([k, l]) => `<button data-t="${k}" class="${k === pt ? 'on' : ''}">${l} ${S.products.filter(p => k === 'all' || (k === 'out' ? p.soldOut : p.type === k)).length}</button>`).join('')}</div><div id="list"></div>`;
+  $$('[data-t]').forEach(b => b.onclick = () => { pt = b.dataset.t; const x = $('.chips').scrollLeft; products(); $('.chips').scrollLeft = x; });
+  const draw = () => { $('#list').innerHTML = S.products.filter(p => (pt === 'all' || (pt === 'out' ? p.soldOut : p.type === pt)) && `${p.name} ${p.id} ${TYPES[p.type]} ${p.specs?.brand || ''}`.toLowerCase().includes(pq.toLowerCase())).map(p => `<article class="item"><img src="${esc(src(p.images?.[0]))}" alt="" loading="lazy"><div><h2>${esc(p.name)}</h2><p class="meta">${rs(p.price)}, ${esc(TYPES[p.type] || '')}, ${esc(p.id)}${p.sample ? ', <b>sample</b>' : ''}${p.soldOut ? ', <b>sold out</b>' : ''}</p><div class="acts"><a class="pill line" href="#edit/${esc(p.id)}">Edit</a><button class="pill grey" data-so="${esc(p.id)}">${p.soldOut ? 'Back in stock' : 'Sold out'}</button><a class="pill grey" href="#copy/${esc(p.id)}">Copy</a><button class="pill grey" data-top="${esc(p.id)}">Show first</button><button class="pill red" data-del="${esc(p.id)}">Delete</button></div></div></article>`).join('') || '<p class="empty">No products found.</p>';
     $$('[data-so]').forEach(b => b.onclick = async () => { const id = b.dataset.so, to = !S.products.find(p => p.id === id).soldOut; if (await work(b, 'Saving…', () => saveStore(s => { s.products.forEach(p => { if (p.id === id) p.soldOut = to; }); }, `${id}: ${to ? 'sold out' : 'back in stock'}`))) { live(to ? 'Marked as sold out' : 'Back in stock'); draw(); } });
+    $$('[data-top]').forEach(b => b.onclick = async () => { const id = b.dataset.top; if (await work(b, 'Saving…', () => saveStore(s => { const i = s.products.findIndex(p => p.id === id); if (i > 0) s.products.unshift(...s.products.splice(i, 1)); }, `${id}: show first`))) { live('This item now shows first'); draw(); } });
     $$('[data-del]').forEach(b => b.onclick = async () => { const p = S.products.find(p => p.id === b.dataset.del); if (!await ask('Delete this product?', `"${p.name}" website se hat jayega.`, 'Delete')) return; if (await work(b, 'Deleting…', () => remove([p]))) { live('Product deleted'); products(); } }); };
   draw(); $('.find input').oninput = e => { pq = e.target.value; draw(); };
   if (n) $('#nos').onclick = async e => { if (!await ask('Remove all samples?', `${n} sample products website se hat jayenge. Aap ke apne products wahin rahenge.`, 'Remove samples')) return; if (await work(e.target, 'Removing…', () => remove(S.products.filter(p => p.sample)))) { live('Samples removed'); products(); } };
@@ -116,15 +149,16 @@ async function shrink(f, turn = 0) {
 }
 async function upload(ph, dir, name) { const path = `images/${dir}/${name}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}.${ph.blob.type === 'image/webp' ? 'webp' : 'jpg'}`; if (!demo) await put(CONFIG.repo, path, b64(new Uint8Array(await ph.blob.arrayBuffer())), 'Add photo'); fresh[path] = ph.url; ph.path = path; delete ph.blob; return path; }
 const pick = (name, o, on, type) => `<div class="opts">${Object.entries(o).map(([k, l]) => `<label><input type="${type}" name="${name}" value="${esc(k)}" ${on.includes(k) ? 'checked' : ''}><span>${name === 'colors' ? `<i style="background:${l}"></i>${k}` : l}</span></label>`).join('')}</div>`;
-function edit(id) {
-  const old = id && S.products.find(p => p.id === id); if (id && !old) { location.hash = 'products'; return; }
-  const p = old || { name: '', type: 'glasses', who: [], price: '', oldPrice: '', desc: '', images: [], colors: [], featured: false }; let photos = p.images.map(path => ({ path, url: src(path) }));
-  view.innerHTML = `<div class="headrow"><h1>${old ? 'Edit product' : 'Add product'}</h1><a class="pill grey" href="#products">Cancel</a></div><form id="pf" novalidate>
+function edit(id, copy) {
+  const from = id && S.products.find(p => p.id === id), old = copy ? null : from; if (id && !from) { location.hash = 'products'; return; }
+  const p = from || { name: '', type: 'glasses', who: [], price: '', oldPrice: '', desc: '', images: [], colors: [], featured: false }; let photos = p.images.map(path => ({ path, url: src(path) }));
+  view.innerHTML = `<div class="headrow"><h1>${old ? 'Edit product' : copy ? 'Copy product' : 'Add product'}</h1><a class="pill grey" href="#products">Cancel</a></div><form id="pf" novalidate>
   <fieldset><legend>Photos</legend><div class="photos"></div></fieldset>
   <fieldset><legend>What is it?</legend>${pick('type', TYPES, [p.type], 'radio')}</fieldset>
   <label class="f">Name<input name="name" maxlength="80" value="${esc(p.name)}" placeholder="Black square frame"></label>
   <div class="two"><label class="f">Price (Rs)<input name="price" inputmode="numeric" value="${esc(p.price)}" placeholder="2500"></label><label class="f">Old price (optional)<input name="oldPrice" inputmode="numeric" value="${esc(p.oldPrice || '')}" placeholder="3000"></label></div>
   <label class="f">Details (optional)<textarea name="desc" rows="3" maxlength="600">${esc(p.desc)}</textarea></label>
+  <fieldset class="box"><legend>More details (optional)</legend><div class="two" id="specs"></div></fieldset>
   <fieldset><legend>Who is it for?</legend>${pick('who', WHO, p.who || [], 'checkbox')}</fieldset>
   <fieldset><legend>Colours in stock (optional)</legend>${pick('colors', COLORS, p.colors || [], 'checkbox')}</fieldset>
   <label class="sw">Show in "Curated for you" on the first page<input type="checkbox" name="featured" ${p.featured ? 'checked' : ''}></label>
@@ -134,12 +168,14 @@ function edit(id) {
     $$('[data-x]', box).forEach(b => b.onclick = () => { photos.splice(b.dataset.x, 1); dirty = true; draw(); });
     $$('[data-r]', box).forEach(b => b.onclick = () => work(null, '', async () => { const x = photos[b.dataset.r]; photos[b.dataset.r] = await shrink(x.blob || await (await fetch(x.url)).blob(), 1); }).then(() => { dirty = true; draw(); })); };
   draw(); const f = $('#pf'); f.oninput = () => dirty = true;
+  const sv = { ...p.specs }, specs = () => { $('#specs').innerHTML = (SPECS[f.type.value] || []).map(([k, l, h]) => `<label class="f">${l}${Array.isArray(h) ? `<select data-sp="${k}"><option value="">Choose</option>${h.map(x => `<option ${sv[k] === x ? 'selected' : ''}>${x}</option>`).join('')}</select>` : `<input data-sp="${k}" maxlength="60" value="${esc(sv[k] || '')}" placeholder="${esc(h)}">`}</label>`).join(''); $$('[data-sp]').forEach(e => e.oninput = () => sv[e.dataset.sp] = e.value.trim()); };
+  specs(); $$('[name=type]', f).forEach(r => r.onchange = specs);
   f.onsubmit = async e => { e.preventDefault(); const num = v => Number(String(v).replace(/[^\d]/g, '')) || 0, d = new FormData(f), price = num(d.get('price')), name = d.get('name').trim();
     if (!photos.length) return ask('Add a photo', 'Kam az kam ek photo chahiye.', 'OK', ''); if (!name) { await ask('Write the name', 'Product ka naam likhein.', 'OK', ''); return f.name.focus(); } if (!price) { await ask('Write the price', 'Price sirf numbers mein likhein, jaise 2500.', 'OK', ''); return f.price.focus(); }
     const nid = old?.id || 'P' + Date.now().toString(36).slice(-6).toUpperCase();
     if (await work($('.savebar button'), 'Saving, please wait…', async () => {
       for (const x of photos) if (!x.path) await upload(x, 'products', nid);
-      const rec = { id: nid, name, type: d.get('type'), who: d.getAll('who'), price, oldPrice: num(d.get('oldPrice')) > price ? num(d.get('oldPrice')) : null, desc: d.get('desc').trim(), images: photos.map(x => x.path), colors: d.getAll('colors'), featured: d.has('featured'), soldOut: old?.soldOut || false };
+      const rec = { id: nid, name, type: d.get('type'), who: d.getAll('who'), price, oldPrice: num(d.get('oldPrice')) > price ? num(d.get('oldPrice')) : null, desc: d.get('desc').trim(), images: photos.map(x => x.path), colors: d.getAll('colors'), featured: d.has('featured'), soldOut: old?.soldOut || false, specs: Object.fromEntries((SPECS[d.get('type')] || []).map(([k]) => [k, sv[k]]).filter(x => x[1])) };
       await saveStore(s => { const i = s.products.findIndex(x => x.id === nid); i < 0 ? s.products.unshift(rec) : s.products[i] = rec; }, `${old ? 'Edit' : 'Add'} ${name}`);
       if (old) await dropPhotos(p.images.filter(x => !rec.images.includes(x))); })) { dirty = false; live('Saved. It shows on the website in about 1 minute'); location.hash = 'products'; } };
 }
@@ -159,13 +195,42 @@ function message() {
 }
 /* ---------- Shop ---------- */
 function settings() {
-  const s = S.shop;
-  view.innerHTML = `<div class="headrow"><h1>Shop</h1></div><form id="sf"><div class="box"><label class="f">WhatsApp number for orders<input name="whatsapp" inputmode="tel" value="${esc(s.whatsapp)}"></label><label class="f">Shop address<textarea name="address" rows="2" maxlength="200">${esc(s.address)}</textarea></label><label class="f">Shop hours<input name="hours" maxlength="100" value="${esc(s.hours)}" placeholder="10 am to 9 pm, Sunday closed"></label><label class="f">Google Maps link<input name="map" inputmode="url" value="${esc(s.map)}" placeholder="https://maps.app.goo.gl/…"></label></div><div class="savebar"><button class="pill teal big">Save and publish</button></div></form>
+  const s = S.shop, T = (n, l, h = '', x = '') => `<label class="f">${l}<input name="${n}" maxlength="200" value="${esc(s[n] ?? '')}" placeholder="${esc(h)}" ${x}></label>`; let lo = s.lensOptions.map(l => ({ ...l })), rv = S.reviews.map(r => ({ ...r }));
+  view.innerHTML = `<div class="headrow"><h1>Shop</h1><a class="pill line" href="#help">${ICON.help} Help</a></div><form id="sf" novalidate>
+  <div class="box"><h2>Contact</h2>${T('whatsapp', 'WhatsApp number for orders', '', 'inputmode="tel"')}<label class="f">Shop address<textarea name="address" rows="2" maxlength="200">${esc(s.address)}</textarea></label>${T('hours', 'Shop hours', '10 am to 9 pm, Sunday closed')}${T('map', 'Google Maps link', 'https://maps.app.goo.gl/…', 'inputmode="url"')}</div>
+  <div class="box"><h2>Delivery and payment</h2><p class="help">Jo khana khali hoga, website pe likha aayega ke "WhatsApp pe bata denge".</p><div class="two">${T('deliveryFee', 'Delivery charges (Rs)', '250', 'inputmode="numeric"')}${T('freeOver', 'Free delivery from (Rs)', '5000', 'inputmode="numeric"')}</div>${T('deliveryTime', 'Delivery time', '3 to 5 days')}${T('payment', 'Ways to pay', 'Cash on delivery, JazzCash, Easypaisa')}${T('returnDays', 'Return days for unused items', '7', 'inputmode="numeric"')}</div>
+  <div class="box"><h2>Lens types and prices</h2><p class="help">Customer frame ke saath in mein se lens chunega. Price khali ho to "Price on WhatsApp" likha aayega.</p><div id="lo"></div><div class="opts">${['Clear lenses', 'Anti-glare', 'Blue cut', 'Photochromic', 'Bifocal', 'Progressive'].map(n => `<button type="button" class="pill grey" data-ln="${n}">+ ${n}</button>`).join('')}<button type="button" class="pill grey" data-ln="">+ Other</button></div></div>
+  <div class="box"><h2>Eye test</h2><label class="sw">Customers can book an eye test<input type="checkbox" name="eyeTest" ${s.eyeTest ? 'checked' : ''}></label><p class="help">Sirf tab on karein jab shop mein eye test hota ho.</p></div>
+  <div class="box"><h2>Social media links</h2>${T('facebook', 'Facebook', 'https://facebook.com/…', 'inputmode="url"')}${T('instagram', 'Instagram', 'https://instagram.com/…', 'inputmode="url"')}${T('tiktok', 'TikTok', 'https://tiktok.com/@…', 'inputmode="url"')}</div>
+  <div class="box"><h2>Customer reviews</h2><p class="help">Sirf asli customers ke alfaaz likhein, un ki ijazat se.</p><div id="rv"></div><button type="button" class="pill grey" id="rvadd">+ Add a review</button></div>
+  <div class="savebar"><button class="pill teal big">Save and publish</button></div></form>
   <div class="box"><h2>This phone</h2><p class="help">Agar yeh phone kisi aur ko dena ho to pehle disconnect karein.</p><div class="acts"><button class="pill line" id="bak">Download a backup</button><button class="pill red" id="dis">${demo ? 'Leave the demo' : 'Disconnect this phone'}</button></div></div>`;
   const f = $('#sf'); f.oninput = () => dirty = true;
-  f.onsubmit = async e => { e.preventDefault(); const d = Object.fromEntries([...new FormData(f)].map(([k, v]) => [k, v.trim()])); if (!/^\d{10,15}$/.test(waNum(d.whatsapp))) return ask('Check the WhatsApp number', 'Poora number likhein, jaise 03334444789.', 'OK', ''); if (d.map && !safeUrl(d.map)) return ask('Check the map link', 'Link https:// se shuru hona chahiye.', 'OK', ''); if (await work($('.savebar button'), 'Saving, please wait…', () => saveStore(x => { Object.assign(x.shop, d); }, 'Update shop details'))) { dirty = false; live('Saved. It shows on the website in about 1 minute'); } };
-  $('#bak').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ store: S, orders: O }, null, 1)], { type: 'application/json' })); a.download = 'punjab-optical-backup.json'; a.click(); };
-  $('#dis').onclick = async () => { if (!demo && !await ask('Disconnect this phone?', 'Dobara chalane ke liye secret key chahiye hogi.', 'Disconnect')) return; ls.del(KEY); location.hash = ''; location.reload(); };
+  const X = n => `<button type="button" class="round" data-rm="${n}" aria-label="Remove">${ICON.trash}</button>`;
+  const lens = () => { $('#lo').innerHTML = lo.map((l, i) => `<div class="lrow"><input aria-label="Lens name" maxlength="50" value="${esc(l.name)}" placeholder="Lens name"><input aria-label="Lens price" inputmode="numeric" value="${l.price || ''}" placeholder="Price">${X(i)}</div>`).join(''); $$('.lrow').forEach((r, i) => { const [a, b] = $$('input', r); a.oninput = () => lo[i].name = a.value.trim(); b.oninput = () => lo[i].price = +b.value.replace(/\D/g, '') || null; $('button', r).onclick = () => { lo.splice(i, 1); dirty = true; lens(); }; }); };
+  const revs = () => { $('#rv').innerHTML = rv.map((r, i) => `<div class="rrow"><input aria-label="Customer name" maxlength="50" value="${esc(r.name)}" placeholder="Customer name">${X(i)}<textarea aria-label="Review" rows="2" maxlength="300" placeholder="What they said">${esc(r.text)}</textarea></div>`).join(''); $$('.rrow').forEach((r, i) => { $('input', r).oninput = e => rv[i].name = e.target.value.trim(); $('textarea', r).oninput = e => rv[i].text = e.target.value.trim(); $('button', r).onclick = () => { rv.splice(i, 1); dirty = true; revs(); }; }); };
+  lens(); revs(); $('#rvadd').onclick = () => { rv.push({ name: '', text: '' }); dirty = true; revs(); };
+  $$('[data-ln]').forEach(b => b.onclick = () => { if (b.dataset.ln && lo.some(l => l.name === b.dataset.ln)) return toast('Already in the list'); lo.push({ name: b.dataset.ln, price: null }); dirty = true; lens(); $$('.lrow').at(-1).querySelector(b.dataset.ln ? '[inputmode]' : 'input').focus(); });
+  f.onsubmit = async e => { e.preventDefault(); const d = Object.fromEntries([...new FormData(f)].map(([k, v]) => [k, v.trim()])), num = v => { v = v.replace(/\D/g, ''); return v === '' ? null : +v; };
+    if (!/^\d{10,15}$/.test(waNum(d.whatsapp))) return ask('Check the WhatsApp number', 'Poora number likhein, jaise 03334444789.', 'OK', '');
+    for (const k of ['map', 'facebook', 'instagram', 'tiktok']) if (d[k] && !safeUrl(d[k])) return ask(`Check the ${k} link`, 'Link https:// se shuru hona chahiye.', 'OK', '');
+    d.deliveryFee = num(d.deliveryFee); d.freeOver = num(d.freeOver) || null; d.returnDays = num(d.returnDays) || null; d.eyeTest = 'eyeTest' in d; d.lensOptions = lo.filter(l => l.name);
+    if (new Set(d.lensOptions.map(l => l.name)).size < d.lensOptions.length) return ask('Two lenses have the same name', 'Har lens ka naam alag rakhein.', 'OK', '');
+    if (await work($('.savebar button'), 'Saving, please wait…', () => saveStore(x => { Object.assign(x.shop, d); x.reviews = rv.filter(r => r.name && r.text); }, 'Update shop details'))) { dirty = false; live('Saved. It shows on the website in about 1 minute'); settings(); } };
+  $('#bak').onclick = () => save2('punjab-optical-backup.json', JSON.stringify({ store: S, orders: O }, null, 1), 'application/json');
+  $('#dis').onclick = async () => { if (!demo && !await ask('Disconnect this phone?', 'Dobara chalane ke liye secret key chahiye hogi.', 'Disconnect')) return; ls.del(KEY); dirty = false; location.hash = ''; location.reload(); };
+}
+function help() {
+  view.innerHTML = `<div class="headrow"><h1>Help</h1></div><div class="page">${[
+    ['Naya product kaise daalein?', 'Products kholein, Add product dabayein. Photo lein, type chunein, naam aur price likhein, phir Save and publish. Taqreeban 1 minute mein website pe aa jayega.'],
+    ['Photo achi kaise aaye?', 'Safed kapre ya kaghaz pe rakh ke din ki roshni mein lein. Pehli photo sab se upar nazar aati hai. Photo terhi ho to us pe ghoomne wala button dabayein.'],
+    ['Order kaise aata hai?', 'Customer ka message WhatsApp pe aata hai. Message ke aakhir wale link pe tap karein, order yahan save ho jayega. Link na khule to message copy kar ke Add from WhatsApp mein paste karein.'],
+    ['Order aane ke baad kya karein?', 'Delivery charges set karein, phir WhatsApp button se customer ko total bata dein. Maan jaye to Confirm order. Bhejne pe Mark as sent, pohanchne pe Mark as delivered.'],
+    ['Eid sale kaise lagayein?', 'Message kholein, Eid sale dabayein, phir Save and publish. Price kam karni ho to product mein nayi price aur Old price likhein. Website khud percent off dikhayegi.'],
+    ['Item khatam ho jaye?', 'Products mein us ke neeche Sold out dabayein. Dobara aa jaye to Back in stock.'],
+    ['Ek jaise products jaldi kaise daalein?', 'Products mein Copy dabayein, phir photo, naam aur price badal dein.'],
+    ['Key khatam ho gayi?', 'Shop mein Disconnect dabayein. Phir connect wale page pe likhe steps se nayi key banayein.']
+  ].map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join('')}</div>`;
 }
 /* ---------- Start ---------- */
 const page = () => location.hash.slice(1).split('/')[0] || 'orders';
@@ -176,13 +241,13 @@ async function route() {
   if (!S) return;
   if (dirty && location.hash !== lastHash) { const to = location.hash; history.replaceState(null, '', lastHash || '#orders'); if (!await ask('Leave without saving?', 'Jo likha hai wo save nahi hua.', 'Leave', 'Stay here')) return; dirty = false; history.replaceState(null, '', to); }
   lastHash = location.hash; const [a, id] = [page(), location.hash.split('/')[1]];
-  ({ orders, products, add: () => edit(), edit: () => edit(id), message, settings }[a] || orders)();
-  const tab = { add: 'products', edit: 'products' }[a] || a; $$('.dock a').forEach(e => e.classList.toggle('on', e.hash === '#' + tab)); scrollTo(0, 0);
+  ({ orders, products, add: () => edit(), edit: () => edit(id), copy: () => edit(id, true), message, settings, help }[a] || orders)();
+  const tab = { add: 'products', edit: 'products', copy: 'products', help: 'settings' }[a] || a; $$('.dock a').forEach(e => e.classList.toggle('on', e.hash === '#' + tab)); scrollTo(0, 0);
 }
 function start() { $('#dock').hidden = false; $('#demo').hidden = !demo; $('#demo').textContent = 'Demo: nothing you change here is saved'; count(); route(); if (pending) addOrder(pending); }
 addEventListener('hashchange', route); addEventListener('beforeunload', e => { if (dirty || busy) e.preventDefault(); });
 // Picks up orders saved from another phone
-setInterval(async () => { if (!S || demo || busy || document.hidden || page() !== 'orders' || $('#dlg').open) return; try { const o = await readJson(CONFIG.ordersRepo, 'orders.json'); if (!busy && page() === 'orders' && JSON.stringify(o.data) !== JSON.stringify(O)) { O = o.data; orders(); } } catch {} }, 60000);
+setInterval(async () => { if (!S || demo || busy || document.hidden || page() !== 'orders' || $('#dlg').open || document.activeElement?.type === 'search') return; try { const o = await readJson(CONFIG.ordersRepo, 'orders.json'); if (!busy && page() === 'orders' && JSON.stringify(o.data) !== JSON.stringify(O)) { O = o.data; orders(); } } catch {} }, 60000);
 (async () => {
   takeOrder(); if (!token()) return connect();
   try { await load(); start(); } catch (e) { if (e.status === 401) { ls.del(KEY); connect(); ask('Connect again', 'Purani key khatam ho gayi hai. Nayi key bana kar lagayein.', 'OK', ''); } else { view.innerHTML = `<p class="empty">${esc(why(e))}<br><button class="pill teal" onclick="location.reload()">Try again</button></p>`; } }
