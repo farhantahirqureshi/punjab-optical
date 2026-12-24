@@ -39,6 +39,25 @@ const unpackOrder = s => {
       items: a[9].slice(0, 40).map(i => ({ id: t(i[0], 30), name: t(i[1], 120), color: t(i[2], 30), qty: Math.min(99, Math.max(1, Number(i[3]) || 1)), price: Math.max(0, Number(i[4]) || 0), rx: Array.isArray(i[5]) ? i[5].slice(0, 9).map(v => t(v, 8)) : i[5] ? 'photo' : '', lens: t(i[6], 60), lensPrice: n(i[7]) })) };
   } catch { return null; }
 };
+// Reads an order straight from the text of the WhatsApp message
+const readOrder = text => {
+  const old = String(text).match(/#o=([\w-]+)/); if (old) return unpackOrder(old[1]);
+  const L = String(text).replace(/\r/g, '').split('\n').map(l => l.replace(/[*\u200e\u200f\u202a-\u202e]/g, '').replace(/\u00a0/g, ' ').trim()), s = L.findIndex(l => /New order PO-/i.test(l)); if (s < 0) return null;
+  const id = L[s].match(/PO-[\w-]{4,24}/)[0], money = v => +(String(v).match(/Rs\s*([\d,]+)/)?.[1] || '').replace(/,/g, '') || 0, items = [];
+  let end = L.findIndex((l, i) => i > s && /New order PO-/i.test(l)); const M = L.slice(s + 1, end < 0 ? undefined : end), f = k => { const l = M.find(l => l.startsWith(k + ':')); return l ? l.slice(k.length + 1).trim() : ''; };
+  for (const l of M) {
+    let m; const it = items.at(-1);
+    if (/^(Delivery|Total|Name):/.test(l)) break;
+    if (m = l.match(/^\d+\. (.+) \(([\w-]+)\)(?:, (.+))?$/)) items.push({ id: m[2], name: m[1].slice(0, 120), color: (m[3] || '').slice(0, 30), qty: 1, price: 0, rx: '', lens: '', lensPrice: null });
+    else if (!it) continue;
+    else if (m = l.match(/^Lens: (.+?)(?: \+ (Rs [\d,]+))?$/)) { it.lens = m[1].slice(0, 60); it.lensPrice = m[2] ? money(m[2]) : null; }
+    else if (m = l.match(/^Eye number: (.+)$/)) { if (/photo/i.test(m[1])) it.rx = 'photo'; else { const r = Array(9).fill(''); m[1].split(' / ').forEach(p => { if (/^PD /.test(p)) return r[8] = p.slice(3, 11); const o = /^Left/.test(p) ? 4 : 0; ['SPH', 'CYL', 'Axis', 'Add'].forEach((k, i) => { const v = p.match(new RegExp(k + ' ([+\\-.\\d]+)')); if (v) r[o + i] = v[1]; }); }); it.rx = r; } }
+    else if (m = l.match(/^(\d+) x (Rs [\d,]+)/)) { it.qty = Math.min(99, Math.max(1, +m[1])); it.price = Math.max(0, money(m[2]) - (it.lensPrice || 0)); }
+  }
+  if (!items.length) return null;
+  const pickup = M.some(l => l === 'Will visit the shop'), full = f('Address'), c = full.lastIndexOf(', '), d = f('Delivery'), day = id.match(/^PO-(\d\d)(\d\d)(\d\d)-/), then = day ? new Date(2000 + +day[1], day[2] - 1, +day[3], 12) : new Date();
+  return { id, at: then.toDateString() === new Date().toDateString() ? Date.now() : +then, name: f('Name').slice(0, 80), phone: f('Mobile').slice(0, 20), city: pickup ? '' : c < 0 ? '' : full.slice(c + 2).slice(0, 60), address: pickup ? '' : (c < 0 ? full : full.slice(0, c)).slice(0, 300), note: f('Note').slice(0, 400), pickup, delivery: pickup || /free/i.test(d) ? 0 : /Rs/.test(d) ? money(d) : null, items };
+};
 const itemTotal = i => (i.price + (i.lensPrice || 0)) * i.qty;
 const orderTotal = o => o.items.reduce((n, i) => n + itemTotal(i), 0) + (o.delivery || 0);
 // Eye number: [R sph, R cyl, R axis, R add, L sph, L cyl, L axis, L add, PD]

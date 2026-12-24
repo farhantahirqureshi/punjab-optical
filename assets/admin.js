@@ -86,7 +86,7 @@ function stats() {
 function orders() {
   count();
   view.innerHTML = `<div class="headrow"><h1>Orders</h1><button class="pill teal" id="paste">${ICON.plus} Add from WhatsApp</button></div>${stats()}
-  <p class="help">WhatsApp pe order aaye to message ke aakhir wale link pe tap karein. Order yahan khud save ho jayega.</p>
+  <p class="help">WhatsApp mein order wala message copy karein, phir Add from WhatsApp dabayein. Order khud save ho jayega.</p>
   <div class="find">${ICON.search}<input type="search" placeholder="Name, mobile or order number" aria-label="Search orders" value="${esc(oq)}"></div>
   <div class="chips">${[['all', 'All'], ...Object.entries(ST)].map(([k, l]) => `<button data-f="${k}" class="${k === filter ? 'on' : ''}">${l} ${k === 'all' ? O.length : O.filter(o => o.status === k).length}</button>`).join('')}</div><div id="ol"></div>${O.length ? `<p class="acts"><button class="pill grey" id="csv">Download all orders for Excel</button></p>` : ''}`;
   const draw = () => {
@@ -110,7 +110,12 @@ function orders() {
   draw(); $('.find input').oninput = e => { oq = e.target.value; draw(); };
   $$('[data-f]').forEach(b => b.onclick = () => { filter = b.dataset.f; const x = $('.chips').scrollLeft; orders(); $('.chips').scrollLeft = x; });
   if ($('#csv')) $('#csv').onclick = csv;
-  $('#paste').onclick = async () => { const t = await ask('Add from WhatsApp', 'Customer ka poora message copy kar ke yahan paste karein.', 'Add order', 'Cancel', '<textarea rows="6" aria-label="WhatsApp message"></textarea>'); if (t === false) return; const m = String(t).match(/#o=([\w-]+)/), o = m && unpackOrder(m[1]); o ? addOrder(o) : ask('No order found', 'Message ka aakhri link bhi copy hona chahiye. Poora message dobara copy karein.', 'OK', ''); };
+  $('#paste').onclick = async () => {
+    let o = null; try { o = readOrder(await navigator.clipboard.readText()); } catch {}
+    if (o && !O.some(x => x.id === o.id)) return addOrder(o);
+    const t = await ask('Add from WhatsApp', o ? `Order ${o.id} pehle se save hai. Naya order daalna ho to us ka message copy kar ke yahan paste karein.` : 'WhatsApp mein order wale message ko daba kar rakhein, Copy karein, phir yahan paste karein.', 'Add order', 'Cancel', '<textarea rows="6" aria-label="WhatsApp message"></textarea>'); if (t === false) return;
+    o = readOrder(t); o ? addOrder(o) : ask('No order found', 'Poora message copy karein, "New order PO-" wali line se le kar aakhir tak.', 'OK', '');
+  };
 }
 function slip(o) {
   $('#slip').innerHTML = `<h1>Punjab Optical</h1><p>${esc([S.shop.address, S.shop.whatsapp].filter(Boolean).join(', '))}</p><hr><p><b>${esc(o.id)}</b><br>${new Date(o.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}</p><p>${esc(o.name)}<br>${esc(o.phone)}<br>${o.pickup ? 'Collect from shop' : esc([o.address, o.city].filter(Boolean).join(', '))}</p><table><tr><th>Item</th><th>Qty</th><th>Amount</th></tr>${o.items.map(i => `<tr><td>${esc(i.name)}${i.color ? ', ' + esc(i.color) : ''}${i.lens ? '<br>' + esc(i.lens) : ''}</td><td>${i.qty}</td><td>${rs(itemTotal(i))}</td></tr>`).join('')}${o.delivery ? `<tr><td colspan="2">Delivery</td><td>${rs(o.delivery)}</td></tr>` : ''}<tr><th colspan="2">Total</th><th>${rs(orderTotal(o))}</th></tr></table>${o.items.map(i => rxTable(i.rx)).join('')}<p>Thank you</p>`;
@@ -224,7 +229,7 @@ function help() {
   view.innerHTML = `<div class="headrow"><h1>Help</h1></div><div class="page">${[
     ['Naya product kaise daalein?', 'Products kholein, Add product dabayein. Photo lein, type chunein, naam aur price likhein, phir Save and publish. Taqreeban 1 minute mein website pe aa jayega.'],
     ['Photo achi kaise aaye?', 'Safed kapre ya kaghaz pe rakh ke din ki roshni mein lein. Pehli photo sab se upar nazar aati hai. Photo terhi ho to us pe ghoomne wala button dabayein.'],
-    ['Order kaise aata hai?', 'Customer ka message WhatsApp pe aata hai. Message ke aakhir wale link pe tap karein, order yahan save ho jayega. Link na khule to message copy kar ke Add from WhatsApp mein paste karein.'],
+    ['Order kaise aata hai?', 'Customer ka message WhatsApp pe aata hai. Message ko daba kar rakhein aur Copy karein. Phir yahan Orders mein Add from WhatsApp dabayein. Phone paste ki ijazat maange to Paste ya Allow dabayein. Order save ho jayega.'],
     ['Order aane ke baad kya karein?', 'Delivery charges set karein, phir WhatsApp button se customer ko total bata dein. Maan jaye to Confirm order. Bhejne pe Mark as sent, pohanchne pe Mark as delivered.'],
     ['Eid sale kaise lagayein?', 'Message kholein, Eid sale dabayein, phir Save and publish. Price kam karni ho to product mein nayi price aur Old price likhein. Website khud percent off dikhayegi.'],
     ['Item khatam ho jaye?', 'Products mein us ke neeche Sold out dabayein. Dobara aa jaye to Back in stock.'],
