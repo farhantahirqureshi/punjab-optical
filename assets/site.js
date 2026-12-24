@@ -28,6 +28,7 @@ function home() {
   <div class="head"><h2>Shop by category</h2><a href="#/shop/all">See all</a></div>
   <div class="cats">${CATS.map(k => `<a href="#/shop/${k}"><img src="images/site/cat-${k}.webp" alt="" width="68" height="68">${LABEL[k]}</a>`).join('')}</div>
   ${feat.length ? `<div class="head"><h2>Curated for you</h2></div><div class="looks">${feat.map(p => `<article class="look">${tag(p)}<a href="#/p/${esc(p.id)}" aria-label="${esc(p.name)}"><img src="${img(p)}" alt="" loading="lazy"></a>${heart(p)}<div><h3>${esc(p.name)}</h3><small>${esc(TYPES[p.type] || '')}</small><p><span class="pill price">${rs(p.price)}</span><button class="pill" data-now="${esc(p.id)}">Buy now</button></p></div></article>`).join('')}</div>` : ''}
+  ${(t => t.length ? `<section class="numbers trybox"><div><h2>Try glasses on your face</h2><p>Open your camera and see how a frame looks on you, before you order.</p><p class="acts"><button class="pill white" data-try="${esc(t[0].id)}">${ICON.camera} Try it on</button></p></div><div class="trypics">${t.slice(0, 3).map(p => `<button data-try="${esc(p.id)}" aria-label="Try ${esc(p.name)}"><img src="${esc(p.tryon.img)}" alt="" loading="lazy"></button>`).join('')}</div></section>` : '')(live.filter(p => p.tryon?.img))}
   ${block('Lower prices', sale, 'all?sale')}
   ${block('In the shop', rest, 'all')}
   ${S.products.length ? '' : '<p class="empty">New stock is being added. Message us on WhatsApp to ask what is in the shop.</p>'}
@@ -79,7 +80,7 @@ function detail(id) {
   const specs = [...(SPECS[p.type] || []).map(([k, l]) => [l, p.specs?.[k]]), ['For', (p.who || []).map(w => WHO[w]).join(', ')], ['Item code', p.id]].filter(r => r[1]);
   const same = S.products.filter(x => x.id !== id && !x.soldOut && x.type === p.type).slice(0, 4), before = seen.map(prod).filter(x => x && !same.includes(x)).slice(0, 4);
   view.innerHTML = `<div class="bar"><button class="round" id="back" aria-label="Back">${ICON.back}</button><h2>Product details</h2><button class="round" id="share" aria-label="Share">${ICON.share}</button></div>
-  <div class="pd"><div>${p.images?.length > 1 ? `<div class="thumbs">${p.images.map((s, i) => `<button class="${i ? '' : 'on'}" data-t="${i}" aria-label="Photo ${i + 1}"><img src="${esc(s)}" alt=""></button>`).join('')}</div>` : ''}<div class="stage">${tag(p)}<button id="zoom" aria-label="See the photo bigger"><img src="${img(p)}" alt="${esc(p.name)}"></button>${heart(p)}</div></div>
+  <div class="pd"><div>${p.images?.length > 1 ? `<div class="thumbs">${p.images.map((s, i) => `<button class="${i ? '' : 'on'}" data-t="${i}" aria-label="Photo ${i + 1}"><img src="${esc(s)}" alt=""></button>`).join('')}</div>` : ''}<div class="stage">${tag(p)}<button id="zoom" aria-label="See the photo bigger"><img src="${img(p)}" alt="${esc(p.name)}"></button>${heart(p)}${p.tryon?.img && !p.soldOut ? `<button class="pill white tryb" data-try="${esc(p.id)}">${ICON.camera} Try it on</button>` : ''}</div></div>
   <div class="buy"><div class="title"><h1>${esc(p.name)}</h1><span class="${p.soldOut ? 'no' : ''}">${p.soldOut ? 'Sold out' : 'In stock'}</span></div>${p.desc ? `<p class="desc">${esc(p.desc)}</p>` : ''}<p class="price">${priceHtml(p)}</p>
   <div class="row">${p.colors?.length ? `<div><p class="cname">Colour: <b>${esc(color)}</b></p><div class="dots">${p.colors.map((c, i) => `<button data-c="${esc(c)}" class="${i ? '' : 'on'}" aria-label="${esc(c)}" aria-pressed="${!i}"><i style="background:${COLORS[c] || '#ccc'}"></i></button>`).join('')}</div></div>` : ''}
   <div class="step"><button data-q="-1" aria-label="Less">${ICON.minus}</button><b>1</b><button data-q="1" aria-label="More">${ICON.plus}</button></div></div>
@@ -189,7 +190,7 @@ function note() { if (ls.get('po-note', 0) || document.body.classList.contains('
 let first = true; const spots = {}; let here = '', popped = false; addEventListener('popstate', () => popped = true);
 const TITLES = { cart: 'Cart', saved: 'Saved items', orders: 'My orders', contact: 'Contact', 'eye-test': 'Book an eye test' };
 function route() {
-  if (here !== location.hash && !first) spots[here] = lastY; if ($('#dlg').open) $('#dlg').close();
+  if (here !== location.hash && !first) spots[here] = lastY; if ($('#dlg').open) $('#dlg').close(); tryMod?.shut();
   const [, a = '', b = ''] = location.hash.split('/'), page = a === 'shop' || a === 'p' || TITLES[a] || PAGES[a] ? a : 'home', arg = (() => { try { return decodeURIComponent(b); } catch { return b; } })();
   if (page !== 'cart') sent = null;
   let seen; try { seen = sessionStorage.getItem('po-in'); } catch {}
@@ -223,7 +224,9 @@ hero.addEventListener('touchmove', e => { if (y0 === null) return; e.preventDefa
 const drop = () => { if (y0 === null) return; y0 = null; hero.classList.remove('drag'); if (Math.abs(dy) > 60) enter(Math.sign(dy)); else hero.style.transform = ''; };
 hero.addEventListener('touchend', drop); hero.addEventListener('touchcancel', drop);
 hero.addEventListener('wheel', e => { if (phone() && Math.abs(e.deltaY) > 8) enter(-1); }, { passive: true });
+let tryMod; const tryOn = async (id, b) => { b.disabled = true; try { tryMod = await import('./tryon.js?v=7'); tryMod.open(id); } catch (e) { console.error(e); toast('This could not load. Check your internet and try again'); } b.disabled = false; };
 document.addEventListener('click', e => {
+  const ty = e.target.closest('[data-try]'); if (ty) return tryOn(ty.dataset.try, ty);
   const h = e.target.closest('[data-heart]');
   if (h) { const id = h.dataset.heart, on = !saved.includes(id); saved = on ? [id, ...saved] : saved.filter(x => x !== id); ls.set('po-saved', saved); $$(`[data-heart="${CSS.escape(id)}"]`).forEach(x => { x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); }); toast(on ? 'Saved' : 'Removed from saved'); if (location.hash === '#/saved') savedPage(); return; }
   const a = e.target.closest('[data-add]'), n = e.target.closest('[data-now]'), id = (a || n)?.dataset[a ? 'add' : 'now']; if (!id) return; addCart(id, 1, prod(id).colors?.[0] || ''); a ? toast('Added to cart') : location.hash = '#/cart';

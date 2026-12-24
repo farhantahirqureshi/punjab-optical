@@ -41,7 +41,7 @@ async function saveStore(fn, msg, add = {}, drop = []) {
   for (let n = 0; ; n++) {
     const head = (await api(R, '/git/ref/heads/main')).object.sha, base = (await api(R, '/git/commits/' + head)).tree.sha, all = await api(R, `/git/trees/${base}?recursive=1`), have = new Map(all.tree.map(t => [t.path, t.sha]));
     const blob = await api(R, '/git/blobs/' + have.get('data/store.json')), d = prep(JSON.parse(new TextDecoder().decode(unb64(blob.content.replace(/\s/g, ''))))), next = fn(d) || d;
-    const used = p => next.products.some(x => x.images?.includes(p)) || next.banner?.image === p;
+    const used = p => next.products.some(x => x.images?.includes(p) || x.tryon?.img === p) || next.banner?.image === p;
     const t = await send('/git/trees', { base_tree: base, tree: [...tree, { path: 'data/store.json', mode: '100644', type: 'blob', content: JSON.stringify(next, null, 1) + '\n' }, ...drop.filter(p => have.has(p) && !used(p) && !(p in add)).map(path => ({ path, mode: '100644', type: 'blob', sha: null }))] });
     const c = await send('/git/commits', { message: msg, tree: t.sha, parents: [head] });
     try { await send('/git/refs/heads/main', { sha: c.sha }, 'PATCH'); S = next; return; }
@@ -161,7 +161,7 @@ function products() {
   if (n) $('#nos').onclick = async e => { if (!await ask('Remove all samples?', `${n} sample products website se hat jayenge. Aap ke apne products wahin rahenge.`, 'Remove samples')) return; if (await work(e.target, 'Removing…', () => remove(S.products.filter(p => p.sample)))) { live('Samples removed'); products(); } };
 }
 const mine = p => /^images\/(products|banner)\/[\w.-]+$/.test(p);
-const remove = ps => { const ids = ps.map(p => p.id); return saveStore(s => { s.products = s.products.filter(p => !ids.includes(p.id)); }, 'Delete ' + ids.join(', '), {}, ps.flatMap(p => [...(p.images || []).filter(mine), `p/${p.id}.html`, `p/${p.id}.jpg`])); };
+const remove = ps => { const ids = ps.map(p => p.id); return saveStore(s => { s.products = s.products.filter(p => !ids.includes(p.id)); }, 'Delete ' + ids.join(', '), {}, ps.flatMap(p => [...[...(p.images || []), p.tryon?.img || ''].filter(mine), `p/${p.id}.html`, `p/${p.id}.jpg`])); };
 /* The card WhatsApp shows when a product link is sent */
 async function shareCard(p, photo) {
   const im = new Image(); im.src = photo; await im.decode(); await Promise.all(['700 40px Instrument', '600 40px Instrument'].map(f => document.fonts.load(f)));
@@ -183,6 +183,43 @@ async function shrink(f, turn = 0) {
   return { blob, url: URL.createObjectURL(blob) };
 }
 const named = (ph, dir, name) => { const path = `images/${dir}/${name}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}.${ph.blob.type === 'image/webp' ? 'webp' : 'jpg'}`; fresh[path] = ph.url; ph.path = path; return path; };
+/* Cuts the glasses out of a plain background, right here on the phone */
+async function cutout(file) {
+  let bmp; try { bmp = await createImageBitmap(file, { imageOrientation: 'from-image' }); } catch { const e = new Error('photo'); e.friendly = 'This photo type does not open. Us ka screenshot le kar wo add karein.'; throw e; }
+  const k = Math.min(1, 1000 / Math.max(bmp.width, bmp.height)), W = Math.round(bmp.width * k), H = Math.round(bmp.height * k), c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(bmp, 0, 0, W, H);
+  const I = g.getImageData(0, 0, W, H).data, N = W * H, bg = [0, 1, 2].map(ch => { // background colour as a smooth slope, from the edges of the photo
+    let S = []; for (let y = 0; y < H; y += 3) for (let x = 0; x < W; x += 3) if (x < W * .05 || x > W * .95 || y < H * .05 || y > H * .95) S.push([x / W, y / H, I[(y * W + x) * 4 + ch]]);
+    let P = [0, 0, 0]; for (let t = 0; t < 3; t++) { const m = Array.from({ length: 3 }, () => [0, 0, 0, 0]); for (const [x, y, v] of S) { const b = [1, x, y]; for (let i = 0; i < 3; i++) { for (let j = 0; j < 3; j++) m[i][j] += b[i] * b[j]; m[i][3] += b[i] * v; } } for (let i = 0; i < 3; i++) { const q = m[i][i] || 1; for (let j = i; j < 4; j++) m[i][j] /= q; for (let r = 0; r < 3; r++) if (r !== i) { const z = m[r][i]; for (let j = i; j < 4; j++) m[r][j] -= z * m[i][j]; } } P = m.map(r => r[3]); const n = S.filter(([x, y, v]) => Math.abs(P[0] + P[1] * x + P[2] * y - v) < 22); if (n.length > 50) S = n; } return P; });
+  const at = (ch, x, y) => bg[ch][0] + bg[ch][1] * x / W + bg[ch][2] * y / H, dist = new Float32Array(N), shade = new Float32Array(N); // shade: soft grey shadow on the paper
+  for (let y = 0, i = 0; y < H; y++) for (let x = 0; x < W; x++, i++) { const a = at(0, x, y) - I[i * 4], b = at(1, x, y) - I[i * 4 + 1], z = at(2, x, y) - I[i * 4 + 2], l = (a + b + z) / 3; const ch = Math.max(Math.abs(a - l), Math.abs(b - l), Math.abs(z - l)); dist[i] = Math.max(Math.abs(l) * .75, 2.2 * ch); if (l > 0 && l < 70 && ch < 9) shade[i] = l / (at(0, x, y) + at(1, x, y) + at(2, x, y)) * 3; }
+  const parts = (test, min) => { const lab = new Int32Array(N), out = [], st = new Int32Array(N); let id = 0; for (let s = 0; s < N; s++) if (!lab[s] && test(s)) { let n = 0, top = 0, edge = false; st[top++] = s; lab[s] = ++id; while (top) { const i = st[--top], x = i % W; n++; if (!x || x === W - 1 || i < W || i >= N - W) edge = true; for (const j of [x ? i - 1 : -1, x < W - 1 ? i + 1 : -1, i - W, i + W]) if (j >= 0 && j < N && !lab[j] && test(j)) { lab[j] = id; st[top++] = j; } } if (n >= min) out.push({ id, n, edge }); } return { lab, out: out.sort((a, b) => b.n - a.n) }; };
+  const rubbed = new Uint8Array(N), out = document.createElement('canvas'); let ready = null;
+  function build(t, deg) {
+    const A = new Float32Array(N); for (let i = 0; i < N; i++) { const v = Math.min(1, Math.max(0, (dist[i] - t) / (t * 1.6))); A[i] = v * v * (3 - 2 * v); if (shade[i]) A[i] = Math.min(A[i], shade[i]); }
+    const solid = parts(i => A[i] > .4, N * .0006); if (!solid.out.length) return false; const keep = new Set(solid.out.filter(p => p.n > solid.out[0].n * .04).map(p => p.id)), M = new Uint8Array(N);
+    for (let i = 0; i < N; i++) if (keep.has(solid.lab[i])) for (const j of [i, i - 1, i + 1, i - W, i + W, i - 2, i + 2, i - 2 * W, i + 2 * W]) if (j >= 0 && j < N) M[j] = 1;
+    // See-through lenses: clear everything inside them, such as the arms behind
+    const holes = parts(i => A[i] < .4, N * .01); for (const o of holes.out.filter(p => !p.edge).slice(0, 2)) {
+      const lo = [], hi = []; for (let y = 0; y < H; y++) { let a = -1, b = -1; for (let x = 0; x < W; x++) if (holes.lab[y * W + x] === o.id) { if (a < 0) a = x; b = x; } if (a >= 0) { lo.push([a, y]); hi.push([b, y]); } }
+      const chain = (P, s) => { const h = []; for (const p of P) { while (h.length > 1) { const [a, b] = h.slice(-2); if (((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0])) * s > 0) break; h.pop(); } h.push(p); } return h; }, L = chain(lo, -1), R = chain(hi, 1), xAt = (h, y) => { for (let i = 1; i < h.length; i++) if (y <= h[i][1]) { const [a, b] = [h[i - 1], h[i]]; return a[0] + (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1] || 1); } return h.at(-1)[0]; };
+      for (let y = lo[0][1]; y <= lo.at(-1)[1]; y++) for (let x = Math.ceil(xAt(L, y)); x <= xAt(R, y); x++) M[y * W + x] = 0; }
+    const D = new ImageData(W, H), o = D.data; let x0 = W, x1 = 0, y0 = H, y1 = 0; for (let y = 0, i = 0; y < H; y++) for (let x = 0; x < W; x++, i++) { const a = M[i] && !rubbed[i] ? A[i] : 0; if (a < .02) continue; for (let q = 0; q < 3; q++) o[i * 4 + q] = Math.min(255, Math.max(0, (I[i * 4 + q] - (1 - a) * at(q, x, y)) / a)); o[i * 4 + 3] = a * 255; }
+    const z = document.createElement('canvas'); z.width = W; z.height = H; z.getContext('2d').putImageData(D, 0, 0); const R = document.createElement('canvas'), e = Math.ceil(Math.hypot(W, H)); R.width = R.height = e; const rg = R.getContext('2d', { willReadFrequently: true }); rg.translate(e / 2, e / 2); rg.rotate(deg * Math.PI / 180); rg.drawImage(z, -W / 2, -H / 2);
+    const rd = rg.getImageData(0, 0, e, e).data; x0 = y0 = e; for (let y = 0, i = 3; y < e; y++) for (let x = 0; x < e; x++, i += 4) if (rd[i] > 60) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; } if (x1 - x0 < 40) return false;
+    out.width = x1 - x0 + 1; out.height = y1 - y0 + 1; out.getContext('2d').drawImage(R, -x0, -y0); ready = { x0, y0, e, deg }; return true;
+  }
+  // Straighten by itself: the long side of the glasses should be level
+  let deg = 0; { let n = 0, sx = 0, sy = 0, xx = 0, yy = 0, xy = 0; for (let i = 0; i < N; i++) if (dist[i] > 45) { const x = i % W, y = (i / W) | 0; n++; sx += x; sy += y; xx += x * x; yy += y * y; xy += x * y; } if (n) { const a = xx / n - (sx / n) ** 2, b = yy / n - (sy / n) ** 2, q = xy / n - sx * sy / n / n; deg = -Math.atan2(2 * q, a - b) / 2 * 180 / Math.PI; if (Math.abs(deg) > 25) deg = 0; } }
+  if (!build(20, deg)) { const e = new Error('empty'); e.friendly = 'Chashma nazar nahi aaya. Saaf safed background pe dobara photo lein.'; throw e; }
+  return new Promise(res => {
+    const box = $('#dlg'); box.returnValue = ''; box.innerHTML = `<h2>Check the glasses</h2><p class="help">Sirf frame nazar aana chahiye. Kuch extra ho to us pe ungli pher kar mita dein.</p><div class="tprev cut"></div><form method="dialog"><label class="f">Clean the background<input type="range" name="t" min="5" max="60" value="20"></label><label class="f">Straighten<input type="range" name="r" min="-20" max="20" step=".25" value="${deg}"></label><div class="acts"><button type="button" class="pill grey" id="rub0">Undo rubbing</button></div><div class="acts"><button class="pill grey" value="">Cancel</button><button class="pill teal" value="yes">Use this</button></div></form>`;
+    const f = $('form', box); $('.cut', box).append(out); let q = 0; const go = () => { cancelAnimationFrame(q); q = requestAnimationFrame(() => build(+f.t.value, +f.r.value)); }; f.oninput = go; $('#rub0').onclick = () => { rubbed.fill(0); go(); };
+    const rub = e => { if (!e.buttons || !ready) return; const b = out.getBoundingClientRect(), s = out.width / b.width, a = -ready.deg * Math.PI / 180, X = (e.clientX - b.left) * s + ready.x0 - ready.e / 2, Y = (e.clientY - b.top) * s + ready.y0 - ready.e / 2, x = X * Math.cos(a) - Y * Math.sin(a) + W / 2, y = X * Math.sin(a) + Y * Math.cos(a) + H / 2, r = 11 * s; for (let j = Math.max(0, y - r | 0); j < Math.min(H, y + r); j++) for (let i = Math.max(0, x - r | 0); i < Math.min(W, x + r); i++) if ((i - x) ** 2 + (j - y) ** 2 < r * r) rubbed[j * W + i] = 1; go(); };
+    out.onpointerdown = e => { out.setPointerCapture(e.pointerId); rub(e); }; out.onpointermove = rub;
+    box.onclose = async () => { if (box.returnValue !== 'yes') return res(null); cancelAnimationFrame(q); build(+f.t.value, +f.r.value); const w = Math.min(900, out.width), s = document.createElement('canvas'); s.width = w; s.height = Math.round(out.height * w / out.width); const z = s.getContext('2d'); z.imageSmoothingQuality = 'high'; z.drawImage(out, 0, 0, s.width, s.height); const blob = await new Promise(r => s.toBlob(r, 'image/webp', .9)); res({ blob, url: URL.createObjectURL(blob) }); };
+    box.showModal();
+  });
+}
 const pick = (name, o, on, type) => `<div class="opts">${Object.entries(o).map(([k, l]) => `<label><input type="${type}" name="${name}" value="${esc(k)}" ${on.includes(k) ? 'checked' : ''}><span>${name === 'colors' ? `<i style="background:${l}"></i>${k}` : l}</span></label>`).join('')}</div>`;
 function edit(id, copy) {
   const from = id && S.products.find(p => p.id === id), old = copy ? null : from; if (id && !from) { location.hash = 'products'; return; }
@@ -194,6 +231,7 @@ function edit(id, copy) {
   <div class="two"><label class="f">Price (Rs)<input name="price" inputmode="numeric" value="${esc(p.price)}" placeholder="2500"></label><label class="f">Old price (optional)<input name="oldPrice" inputmode="numeric" value="${esc(p.oldPrice || '')}" placeholder="3000"></label></div>
   <label class="f">Details (optional)<textarea name="desc" rows="3" maxlength="600">${esc(p.desc)}</textarea></label>
   <fieldset class="box"><legend>More details (optional)</legend><div class="two" id="specs"></div></fieldset>
+  <fieldset class="box" id="tryf"><legend>Try-on photo (optional)</legend><p class="help">Is se customer camera khol kar chashma apne chehre pe dekh sakta hai. Chashma safed kaghaz pe seedha rakhein, arms khule hon, aur bilkul saamne se photo lein.</p><div id="tryb"></div></fieldset>
   <fieldset><legend>Who is it for?</legend>${pick('who', WHO, p.who || [], 'checkbox')}</fieldset>
   <fieldset><legend>Colours in stock (optional)</legend>${pick('colors', COLORS, p.colors || [], 'checkbox')}</fieldset>
   <label class="sw">Show in "Curated for you" on the first page<input type="checkbox" name="featured" ${p.featured ? 'checked' : ''}></label>
@@ -204,15 +242,19 @@ function edit(id, copy) {
     $$('[data-r]', box).forEach(b => b.onclick = () => work(null, '', async () => { const x = photos[b.dataset.r]; photos[b.dataset.r] = await shrink(x.blob || await (await fetch(x.url)).blob(), 1); }).then(() => { dirty = true; draw(); })); };
   draw(); const f = $('#pf'); f.oninput = () => dirty = true;
   const sv = { ...p.specs }, specs = () => { $('#specs').innerHTML = (SPECS[f.type.value] || []).map(([k, l, h]) => `<label class="f">${l}${Array.isArray(h) ? `<select data-sp="${k}"><option value="">Choose</option>${h.map(x => `<option ${sv[k] === x ? 'selected' : ''}>${x}</option>`).join('')}</select>` : `<input data-sp="${k}" maxlength="60" value="${esc(sv[k] || '')}" placeholder="${esc(h)}">`}</label>`).join(''); $$('[data-sp]').forEach(e => e.oninput = () => sv[e.dataset.sp] = e.value.trim()); };
-  specs(); $$('[name=type]', f).forEach(r => r.onchange = specs);
+  let ton = p.tryon?.img ? { path: p.tryon.img, url: src(p.tryon.img) } : null;
+  const tdraw = () => { $('#tryf').hidden = !['glasses', 'sunglasses'].includes(f.type.value); $('#tryb').innerHTML = ton ? `<div class="tprev"><img src="${esc(ton.url)}" alt="Try-on photo"></div><div class="acts"><button type="button" class="pill red" id="trm">Remove</button></div>` : `<label class="addph wide">${ICON.camera}Add try-on photo<input type="file" accept="image/*"></label>`;
+    if (ton) $('#trm').onclick = () => { ton = null; dirty = true; tdraw(); }; else $('#tryb input').onchange = async e => { const t = await cutout(e.target.files[0]).catch(async x => { await ask('Photo did not work', x.friendly || 'Doosri photo try karein.', 'OK', ''); }); if (t) { ton = t; dirty = true; } tdraw(); }; };
+  specs(); tdraw(); $$('[name=type]', f).forEach(r => r.onchange = () => { specs(); tdraw(); });
   f.onsubmit = async e => { e.preventDefault(); const num = v => Number(String(v).replace(/[^\d]/g, '')) || 0, d = new FormData(f), price = num(d.get('price')), name = d.get('name').trim();
     if (!photos.length) return ask('Add a photo', 'Kam az kam ek photo chahiye.', 'OK', ''); if (!name) { await ask('Write the name', 'Product ka naam likhein.', 'OK', ''); return f.name.focus(); } if (!price) { await ask('Write the price', 'Price sirf numbers mein likhein, jaise 2500.', 'OK', ''); return f.price.focus(); }
     const nid = old?.id || 'P' + Date.now().toString(36).slice(-6).toUpperCase();
     if (await work($('.savebar button'), 'Saving, please wait…', async () => {
       const add = {}; for (const x of photos) { if (!x.path) named(x, 'products', nid); if (x.blob) add[x.path] = x.blob; }
-      const rec = { id: nid, name, type: d.get('type'), who: d.getAll('who'), price, oldPrice: num(d.get('oldPrice')) > price ? num(d.get('oldPrice')) : null, desc: d.get('desc').trim(), images: photos.map(x => x.path), colors: d.getAll('colors'), featured: d.has('featured'), soldOut: old?.soldOut || false, share: true, specs: Object.fromEntries((SPECS[d.get('type')] || []).map(([k]) => [k, sv[k]]).filter(x => x[1])) };
+      const rec = { id: nid, name, type: d.get('type'), who: d.getAll('who'), price, oldPrice: num(d.get('oldPrice')) > price ? num(d.get('oldPrice')) : null, desc: d.get('desc').trim(), images: photos.map(x => x.path), colors: d.getAll('colors'), featured: d.has('featured'), soldOut: old?.soldOut || false, share: true, tryon: null, specs: Object.fromEntries((SPECS[d.get('type')] || []).map(([k]) => [k, sv[k]]).filter(x => x[1])) };
+      if (ton && ['glasses', 'sunglasses'].includes(rec.type)) { if (!ton.path) { ton.path = `images/products/${nid}-try-${Date.now().toString(36)}.${ton.blob.type === 'image/webp' ? 'webp' : 'png'}`; fresh[ton.path] = ton.url; } if (ton.blob) add[ton.path] = ton.blob; rec.tryon = { img: ton.path }; }
       Object.assign(add, await shareFiles(rec, photos[0].url));
-      await saveStore(s => { const i = s.products.findIndex(x => x.id === nid); i < 0 ? s.products.unshift(rec) : s.products[i] = rec; }, `${old ? 'Edit' : 'Add'} ${name}`, add, old ? p.images.filter(x => mine(x) && !rec.images.includes(x)) : []); })) { dirty = false; live('Saved. It shows on the website in about 1 minute'); location.hash = 'products'; } };
+      await saveStore(s => { const i = s.products.findIndex(x => x.id === nid); i < 0 ? s.products.unshift(rec) : s.products[i] = rec; }, `${old ? 'Edit' : 'Add'} ${name}`, add, old ? [...p.images, p.tryon?.img].filter(x => x && mine(x) && !rec.images.includes(x) && x !== rec.tryon?.img) : []); })) { dirty = false; live('Saved. It shows on the website in about 1 minute'); location.hash = 'products'; } };
 }
 /* ---------- Message ---------- */
 const READY = { 'Eid sale': 'Eid Mubarak! Special Eid sale is on now', 'New stock': 'New stock has arrived', 'Shop closed': 'The shop is closed today. You can still order on WhatsApp', 'Ramzan timing': 'Ramzan Mubarak! Shop timings have changed. Ask us on WhatsApp' };
@@ -259,6 +301,7 @@ function help() {
   view.innerHTML = `<div class="headrow"><h1>Help</h1></div><div class="page">${[
     ['Naya product kaise daalein?', 'Products kholein, Add product dabayein. Photo lein, type chunein, naam aur price likhein, phir Save and publish. Taqreeban 1 minute mein website pe aa jayega.'],
     ['Photo achi kaise aaye?', 'Safed kapre ya kaghaz pe rakh ke din ki roshni mein lein. Pehli photo sab se upar nazar aati hai. Photo terhi ho to us pe ghoomne wala button dabayein.'],
+    ['Try it on ki photo kaise lein?', 'Chashma safed kaghaz pe khara karein, arms khule hon. Camera bilkul saamne rakhein, na upar na neeche. Product mein Try-on photo pe daalein, background khud hat jayega. Sirf glasses aur sunglasses ke liye hai.'],
     ['Order kaise aata hai?', 'Customer ka message WhatsApp pe aata hai. Message ko daba kar rakhein aur Copy karein. Phir yahan Orders mein Add from WhatsApp dabayein. Phone paste ki ijazat maange to Paste ya Allow dabayein. Order save ho jayega.'],
     ['Order aane ke baad kya karein?', 'Delivery charges set karein, phir WhatsApp button se customer ko total bata dein. Maan jaye to Confirm order. Bhejne pe Mark as sent, pohanchne pe Mark as delivered.'],
     ['Eid sale kaise lagayein?', 'Message kholein, Eid sale dabayein, phir Save and publish. Price kam karni ho to product mein nayi price aur Old price likhein. Website khud percent off dikhayegi.'],
