@@ -224,7 +224,7 @@ hero.addEventListener('touchmove', e => { if (y0 === null) return; e.preventDefa
 const drop = () => { if (y0 === null) return; y0 = null; hero.classList.remove('drag'); if (Math.abs(dy) > 60) enter(Math.sign(dy)); else hero.style.transform = ''; };
 hero.addEventListener('touchend', drop); hero.addEventListener('touchcancel', drop);
 hero.addEventListener('wheel', e => { if (phone() && Math.abs(e.deltaY) > 8) enter(-1); }, { passive: true });
-let tryMod; const tryOn = async (id, b) => { b.disabled = true; try { tryMod = await import('./tryon.js?v=7'); tryMod.open(id); } catch (e) { console.error(e); toast('This could not load. Check your internet and try again'); } b.disabled = false; };
+let tryMod; const tryOn = async (id, b) => { b.disabled = true; try { tryMod = await import('./tryon.js?v=8'); tryMod.open(id); } catch (e) { console.error(e); toast('This could not load. Check your internet and try again'); } b.disabled = false; };
 document.addEventListener('click', e => {
   const ty = e.target.closest('[data-try]'); if (ty) return tryOn(ty.dataset.try, ty);
   const h = e.target.closest('[data-heart]');

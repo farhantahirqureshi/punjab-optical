@@ -17,7 +17,7 @@ function setup(c) {
   gl = c.getContext('webgl', { alpha: true, premultipliedAlpha: true, preserveDrawingBuffer: true, antialias: true }); if (!gl) throw Error('webgl');
   const sh = (t, s) => { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); return x; }, p = gl.createProgram();
   gl.attachShader(p, sh(gl.VERTEX_SHADER, 'attribute vec3 p;attribute vec2 t;uniform vec2 r;varying vec2 v;void main(){v=t;gl_Position=vec4(p.x/r.x*2.-1.,1.-p.y/r.y*2.,clamp(p.z/r.x/2.,-1.,1.),1.);}'));
-  gl.attachShader(p, sh(gl.FRAGMENT_SHADER, 'precision mediump float;varying vec2 v;uniform sampler2D s;uniform vec4 c;uniform float m;void main(){gl_FragColor=m>.5?texture2D(s,v):c*(1.-smoothstep(.55,1.,v.x))*(.82+.18*smoothstep(0.,.5,v.y));}'));
+  gl.attachShader(p, sh(gl.FRAGMENT_SHADER, 'precision mediump float;varying vec2 v;uniform sampler2D s;uniform vec4 c;uniform float m;void main(){gl_FragColor=m>.5?texture2D(s,v):c*(1.-smoothstep(.72,1.,v.x))*(.82+.18*smoothstep(0.,.5,v.y));}'));
   gl.linkProgram(p); gl.useProgram(p); G = { buf: gl.createBuffer(), r: gl.getUniformLocation(p, 'r'), c: gl.getUniformLocation(p, 'c'), m: gl.getUniformLocation(p, 'm'), tex: gl.createTexture() };
   gl.bindBuffer(gl.ARRAY_BUFFER, G.buf); for (const [n, s, o] of [['p', 3, 0], ['t', 2, 12]]) { const l = gl.getAttribLocation(p, n); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, s, gl.FLOAT, false, 20, o); }
   gl.bindTexture(gl.TEXTURE_2D, G.tex); for (const [k, v] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
@@ -47,14 +47,14 @@ function draw(W, H) {
   const P = pts, r = norm(sub(P[356], P[127])), y = sub(P[152], P[10]), dn = norm(add(y, r, -dot(y, r))), back = (n => n[2] < 0 ? n.map(v => -v) : n)(norm(cross(r, dn))), face = len(sub(P[356], P[127]));
   // The iris is about 11.7 mm wide in everyone, so it tells us the real scale
   if (P.length > 476 && Math.abs(r[2]) < .22) { const i = (len(sub(P[469], P[471])) + len(sub(P[474], P[476]))) / 2 / face; iris = iris ? iris + (i - iris) * .05 : i; }
-  let w = face * 1.0; if (G.mm && iris) w = Math.min(face * 1.14, Math.max(face * .84, G.mm / 11.7 * iris * face)); w *= adj.size; const h = w * G.ar;
+  let w = face * .98; if (G.mm && iris) w = Math.min(face * 1.14, Math.max(face * .84, G.mm / 11.7 * iris * face)); w *= adj.size; const h = w * G.ar;
   const eyes = [33, 133, 362, 263].reduce((s, i) => add(s, P[i], .25), [0, 0, 0]), C = add(P[168], dn, dot(sub(eyes, P[168]), dn) + h * .07 - adj.up * face);
   const at = (u, v) => add(add(add(C, r, u * w), dn, v * h), back, u * u * w * .3);
   // 1. The face, invisible, so it hides the arms behind it
-  gl.enable(gl.DEPTH_TEST); gl.colorMask(false, false, false, false); gl.uniform1f(G.m, 0); const F = []; for (const i of tris) F.push(...add(P[i], back, face * .02), 0, 0); tri(F);
+  gl.enable(gl.DEPTH_TEST); gl.colorMask(false, false, false, false); gl.uniform1f(G.m, 0); const F = []; for (const i of tris) F.push(...add(P[i], back, face * .07), 0, 0); tri(F);
   // 2. The arms
   gl.colorMask(true, true, true, true); gl.depthMask(false); gl.uniform4f(G.c, ...G.col, 1); const th = w * G.thick;
-  for (const s of [-1, 1]) { const a = at(s * .488, G.arm - .5), e = add(add(a, back, face * .74), dn, face * .035); const o = [], N = 6; for (let i = 0; i < N; i++) { const u = i / N, v = (i + 1) / N, A = add(a, sub(e, a), u), B = add(a, sub(e, a), v), k = th * (1 - .35 * u) / 2, j = th * (1 - .35 * v) / 2; o.push(...quad(add(A, dn, -k), add(B, dn, -j), add(A, dn, k), add(B, dn, j), u, v)); } tri(o); }
+  for (const s of [-1, 1]) { const a = at(s * .488, G.arm - .5), e = add(add(add(a, back, face * .8), dn, face * .03), r, s * face * .075); const o = [], N = 6; for (let i = 0; i < N; i++) { const u = i / N, v = (i + 1) / N, A = add(a, sub(e, a), u), B = add(a, sub(e, a), v), k = th * (1 - .35 * u) / 2, j = th * (1 - .35 * v) / 2; o.push(...quad(add(A, dn, -k), add(B, dn, -j), add(A, dn, k), add(B, dn, j), u, v)); } tri(o); }
   // 3. The front, slightly curved
   gl.disable(gl.DEPTH_TEST); gl.uniform1f(G.m, 1); const O = [], N = 24; for (let i = 0; i < N; i++) { const u = i / N, v = (i + 1) / N; O.push(...quad(at(u - .5, -.5), at(v - .5, -.5), at(u - .5, .5), at(v - .5, .5), u, v)); } tri(O);
 }
