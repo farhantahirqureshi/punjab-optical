@@ -36,7 +36,11 @@
    ],
    "featured": true,
    "soldOut": false,
-   "sample": true
+   "sample": true,
+   "specs": {
+    "shape": "Round",
+    "material": "Metal"
+   }
   },
   {
    "id": "S02",
@@ -56,7 +60,11 @@
    ],
    "featured": true,
    "soldOut": false,
-   "sample": true
+   "sample": true,
+   "specs": {
+    "shape": "Square",
+    "material": "Plastic"
+   }
   },
   {
    "id": "S03",
@@ -76,7 +84,34 @@
    ],
    "featured": true,
    "soldOut": false,
-   "sample": true
+   "sample": true,
+   "specs": {
+    "strap": "Leather"
+   }
+  },
+  {
+   "id": "S14",
+   "name": "Round smart watch",
+   "type": "smart",
+   "who": [
+    "men",
+    "women"
+   ],
+   "price": 6500,
+   "oldPrice": null,
+   "desc": "Round screen with a soft orange strap.",
+   "images": [
+    "images/products/p11.webp"
+   ],
+   "colors": [
+    "Black"
+   ],
+   "featured": false,
+   "soldOut": false,
+   "sample": true,
+   "specs": {
+    "works": "Android and iPhone"
+   }
   },
   {
    "id": "S04",
@@ -99,7 +134,11 @@
    ],
    "featured": false,
    "soldOut": false,
-   "sample": true
+   "sample": true,
+   "specs": {
+    "shape": "Square",
+    "material": "Plastic"
+   }
   },
   {
    "id": "S05",
@@ -121,7 +160,11 @@
    ],
    "featured": false,
    "soldOut": false,
-   "sample": true
+   "sample": true,
+   "specs": {
+    "shape": "Round",
+    "material": "Metal"
+   }
   },
   {
    "id": "S06",
@@ -141,7 +184,11 @@
    ],
    "featured": false,
    "soldOut": false,
-   "sample": true
+   "sample": true,
+   "specs": {
+    "shape": "Rectangle",
+    "material": "Plastic"
+   }
   },
   {
    "id": "S07",
@@ -162,7 +209,11 @@
    ],
    "featured": false,
    "soldOut": false,
-   "sample": true
+   "sample": true,
+   "specs": {
+    "shape": "Pilot",
+    "material": "Metal"
+   }
   },
   {
    "id": "S08",
@@ -182,7 +233,11 @@
    ],
    "featured": false,
    "soldOut": false,
-   "sample": true
+   "sample": true,
+   "specs": {
+    "shape": "Cat-eye",
+    "material": "Plastic"
+   }
   },
   {
    "id": "S09",
@@ -202,7 +257,11 @@
    ],
    "featured": false,
    "soldOut": false,
-   "sample": true
+   "sample": true,
+   "specs": {
+    "shape": "Round",
+    "material": "Plastic"
+   }
   },
   {
    "id": "S10",
@@ -222,12 +281,15 @@
    "colors": [],
    "featured": false,
    "soldOut": false,
-   "sample": true
+   "sample": true,
+   "specs": {
+    "coating": "Anti-glare"
+   }
   },
   {
    "id": "S11",
    "name": "Hazel contact lenses",
-   "type": "lenses",
+   "type": "contacts",
    "who": [
     "women"
    ],
@@ -242,7 +304,11 @@
    ],
    "featured": false,
    "soldOut": false,
-   "sample": true
+   "sample": true,
+   "specs": {
+    "wear": "Monthly",
+    "pack": "1 pair"
+   }
   },
   {
    "id": "S12",
@@ -262,7 +328,10 @@
    ],
    "featured": false,
    "soldOut": false,
-   "sample": true
+   "sample": true,
+   "specs": {
+    "strap": "Leather"
+   }
   },
   {
    "id": "S13",
@@ -282,7 +351,10 @@
    ],
    "featured": false,
    "soldOut": false,
-   "sample": true
+   "sample": true,
+   "specs": {
+    "strap": "Metal mesh"
+   }
   }
  ]
 }
