@@ -40,7 +40,8 @@
    "specs": {
     "shape": "Round",
     "material": "Metal"
-   }
+   },
+   "share": true
   },
   {
    "id": "S02",
@@ -64,7 +65,8 @@
    "specs": {
     "shape": "Square",
     "material": "Plastic"
-   }
+   },
+   "share": true
   },
   {
    "id": "S03",
@@ -87,7 +89,8 @@
    "sample": true,
    "specs": {
     "strap": "Leather"
-   }
+   },
+   "share": true
   },
   {
    "id": "S14",
@@ -111,7 +114,8 @@
    "sample": true,
    "specs": {
     "works": "Android and iPhone"
-   }
+   },
+   "share": true
   },
   {
    "id": "S04",
@@ -138,7 +142,8 @@
    "specs": {
     "shape": "Square",
     "material": "Plastic"
-   }
+   },
+   "share": true
   },
   {
    "id": "S05",
@@ -164,7 +169,8 @@
    "specs": {
     "shape": "Round",
     "material": "Metal"
-   }
+   },
+   "share": true
   },
   {
    "id": "S06",
@@ -188,7 +194,8 @@
    "specs": {
     "shape": "Rectangle",
     "material": "Plastic"
-   }
+   },
+   "share": true
   },
   {
    "id": "S07",
@@ -213,7 +220,8 @@
    "specs": {
     "shape": "Pilot",
     "material": "Metal"
-   }
+   },
+   "share": true
   },
   {
    "id": "S08",
@@ -237,7 +245,8 @@
    "specs": {
     "shape": "Cat-eye",
     "material": "Plastic"
-   }
+   },
+   "share": true
   },
   {
    "id": "S09",
@@ -261,7 +270,8 @@
    "specs": {
     "shape": "Round",
     "material": "Plastic"
-   }
+   },
+   "share": true
   },
   {
    "id": "S10",
@@ -284,7 +294,8 @@
    "sample": true,
    "specs": {
     "coating": "Anti-glare"
-   }
+   },
+   "share": true
   },
   {
    "id": "S11",
@@ -308,7 +319,8 @@
    "specs": {
     "wear": "Monthly",
     "pack": "1 pair"
-   }
+   },
+   "share": true
   },
   {
    "id": "S12",
@@ -331,7 +343,8 @@
    "sample": true,
    "specs": {
     "strap": "Leather"
-   }
+   },
+   "share": true
   },
   {
    "id": "S13",
@@ -354,7 +367,8 @@
    "sample": true,
    "specs": {
     "strap": "Metal mesh"
-   }
+   },
+   "share": true
   }
  ]
 }
