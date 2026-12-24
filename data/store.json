@@ -1,0 +1,288 @@
+{
+ "shop": {
+  "name": "Punjab Optical Center",
+  "whatsapp": "03334444789",
+  "address": "",
+  "map": "",
+  "hours": ""
+ },
+ "announcement": {
+  "on": false,
+  "text": ""
+ },
+ "banner": {
+  "title": "New arrivals",
+  "text": "Glasses, lenses and watches",
+  "button": "Shop now",
+  "goto": "all",
+  "image": ""
+ },
+ "products": [
+  {
+   "id": "S01",
+   "name": "Round green sunglasses",
+   "type": "sunglasses",
+   "who": [
+    "women"
+   ],
+   "price": 3200,
+   "oldPrice": null,
+   "desc": "Thin gold frame with green tinted lenses.",
+   "images": [
+    "images/products/look-women.webp"
+   ],
+   "colors": [
+    "Gold"
+   ],
+   "featured": true,
+   "soldOut": false,
+   "sample": true
+  },
+  {
+   "id": "S02",
+   "name": "Clear square sunglasses",
+   "type": "sunglasses",
+   "who": [
+    "men"
+   ],
+   "price": 2900,
+   "oldPrice": 3500,
+   "desc": "See-through square frame with dark lenses.",
+   "images": [
+    "images/products/look-men.webp"
+   ],
+   "colors": [
+    "Clear"
+   ],
+   "featured": true,
+   "soldOut": false,
+   "sample": true
+  },
+  {
+   "id": "S03",
+   "name": "White dial gold watch",
+   "type": "watches",
+   "who": [
+    "men"
+   ],
+   "price": 5500,
+   "oldPrice": null,
+   "desc": "Gold case, white dial and a brown leather strap.",
+   "images": [
+    "images/products/look-watches.webp"
+   ],
+   "colors": [
+    "Gold"
+   ],
+   "featured": true,
+   "soldOut": false,
+   "sample": true
+  },
+  {
+   "id": "S04",
+   "name": "Green glass frame",
+   "type": "glasses",
+   "who": [
+    "men",
+    "women"
+   ],
+   "price": 4200,
+   "oldPrice": 4800,
+   "desc": "Thick green frame with gold lines inside the arms.",
+   "images": [
+    "images/products/p1.webp"
+   ],
+   "colors": [
+    "Green",
+    "Black",
+    "Brown"
+   ],
+   "featured": false,
+   "soldOut": false,
+   "sample": true
+  },
+  {
+   "id": "S05",
+   "name": "Round gold frame",
+   "type": "glasses",
+   "who": [
+    "women",
+    "men"
+   ],
+   "price": 3600,
+   "oldPrice": null,
+   "desc": "Light round metal frame with soft nose pads.",
+   "images": [
+    "images/products/p2.webp"
+   ],
+   "colors": [
+    "Gold",
+    "Silver"
+   ],
+   "featured": false,
+   "soldOut": false,
+   "sample": true
+  },
+  {
+   "id": "S06",
+   "name": "Classic black frame",
+   "type": "glasses",
+   "who": [
+    "men"
+   ],
+   "price": 2800,
+   "oldPrice": null,
+   "desc": "Matte black frame for everyday wear.",
+   "images": [
+    "images/products/p3.webp"
+   ],
+   "colors": [
+    "Black"
+   ],
+   "featured": false,
+   "soldOut": false,
+   "sample": true
+  },
+  {
+   "id": "S07",
+   "name": "Silver pilot sunglasses",
+   "type": "sunglasses",
+   "who": [
+    "men"
+   ],
+   "price": 3000,
+   "oldPrice": null,
+   "desc": "Thin silver frame with dark lenses.",
+   "images": [
+    "images/products/p4.webp"
+   ],
+   "colors": [
+    "Silver",
+    "Gold"
+   ],
+   "featured": false,
+   "soldOut": false,
+   "sample": true
+  },
+  {
+   "id": "S08",
+   "name": "Brown cat-eye sunglasses",
+   "type": "sunglasses",
+   "who": [
+    "women"
+   ],
+   "price": 3300,
+   "oldPrice": 3900,
+   "desc": "Brown patterned frame with shaded lenses.",
+   "images": [
+    "images/products/p5.webp"
+   ],
+   "colors": [
+    "Brown"
+   ],
+   "featured": false,
+   "soldOut": false,
+   "sample": true
+  },
+  {
+   "id": "S09",
+   "name": "Blue kids frame",
+   "type": "glasses",
+   "who": [
+    "kids"
+   ],
+   "price": 2200,
+   "oldPrice": null,
+   "desc": "Soft, bendable frame for children.",
+   "images": [
+    "images/products/p6.webp"
+   ],
+   "colors": [
+    "Blue"
+   ],
+   "featured": false,
+   "soldOut": false,
+   "sample": true
+  },
+  {
+   "id": "S10",
+   "name": "Anti-glare lenses (pair)",
+   "type": "lenses",
+   "who": [
+    "men",
+    "women",
+    "kids"
+   ],
+   "price": 2500,
+   "oldPrice": null,
+   "desc": "Clear lenses for your own frame, made to your number.",
+   "images": [
+    "images/products/p7.webp"
+   ],
+   "colors": [],
+   "featured": false,
+   "soldOut": false,
+   "sample": true
+  },
+  {
+   "id": "S11",
+   "name": "Hazel contact lenses",
+   "type": "lenses",
+   "who": [
+    "women"
+   ],
+   "price": 1800,
+   "oldPrice": null,
+   "desc": "Soft coloured lenses with a storage case.",
+   "images": [
+    "images/products/p8.webp"
+   ],
+   "colors": [
+    "Brown"
+   ],
+   "featured": false,
+   "soldOut": false,
+   "sample": true
+  },
+  {
+   "id": "S12",
+   "name": "Teal dial watch",
+   "type": "watches",
+   "who": [
+    "men"
+   ],
+   "price": 4800,
+   "oldPrice": null,
+   "desc": "Steel case, teal dial and a black leather strap.",
+   "images": [
+    "images/products/p9.webp"
+   ],
+   "colors": [
+    "Silver"
+   ],
+   "featured": false,
+   "soldOut": false,
+   "sample": true
+  },
+  {
+   "id": "S13",
+   "name": "Rose gold mesh watch",
+   "type": "watches",
+   "who": [
+    "women"
+   ],
+   "price": 4500,
+   "oldPrice": 5200,
+   "desc": "Slim case with a rose gold mesh strap.",
+   "images": [
+    "images/products/p10.webp"
+   ],
+   "colors": [
+    "Rose gold"
+   ],
+   "featured": false,
+   "soldOut": false,
+   "sample": true
+  }
+ ]
+}
