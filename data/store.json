@@ -17,7 +17,7 @@
   "lensOptions": []
  },
  "announcement": {
-  "on": false,
+  "on": true,
   "text": "Eid Offer 30% Off"
  },
  "banner": {
