@@ -4,11 +4,21 @@
   "whatsapp": "03334444789",
   "address": "",
   "map": "",
-  "hours": ""
+  "hours": "",
+  "deliveryFee": null,
+  "freeOver": null,
+  "deliveryTime": "",
+  "payment": "",
+  "returnDays": null,
+  "facebook": "",
+  "instagram": "",
+  "tiktok": "",
+  "eyeTest": false,
+  "lensOptions": []
  },
  "announcement": {
   "on": false,
-  "text": ""
+  "text": "Eid Offer 30% Off"
  },
  "banner": {
   "title": "New arrivals",
@@ -379,5 +389,6 @@
    },
    "share": true
   }
- ]
+ ],
+ "reviews": []
 }
