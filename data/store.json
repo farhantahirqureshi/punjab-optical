@@ -29,6 +29,36 @@
  },
  "products": [
   {
+   "id": "P8Q2NTG",
+   "name": "Multi-Brands",
+   "type": "sunglasses",
+   "who": [
+    "women"
+   ],
+   "price": 3500,
+   "oldPrice": 4500,
+   "desc": "Premium Multi-Brand Ladies Sheet Sunglasses\n\nProduct Description\n\nExplore a stylish collection of premium ladies sunglasses in a variety of designer-inspired styles. Crafted from high-quality sheet material, these sunglasses feature a smooth finish, elegant designs and comfortable frames for everyday fashion.\n\nProduct Details\n\n- Brand: Multi-Brand Collection\n- Frame Material: High-Quality Sheet\n- Quality: Premium\n- Style: Fashion & Luxury\n- Gender: Ladies\n- Category: Fashion Sunglasses\n- Condition: Brand New",
+   "images": [
+    "images/products/P8Q2NTG-my8q2ntgjfc.webp",
+    "images/products/P8Q2NTG-my8q2ntgi4k.webp",
+    "images/products/P8Q2NTG-my8q2ntg2h5.webp",
+    "images/products/P8Q2NTG-my8q2ntgiwa.webp",
+    "images/products/P8Q2NTG-my8q2ntg057.webp",
+    "images/products/P8Q2NTG-my8q2ntgurs.webp"
+   ],
+   "colors": [],
+   "featured": false,
+   "soldOut": false,
+   "share": true,
+   "tryon": null,
+   "specs": {
+    "brand": "MULTI BRAND'S",
+    "shape": "Cat-eye",
+    "material": "SHEET",
+    "uv": "UV400"
+   }
+  },
+  {
    "id": "P8PVSLS",
    "name": "META AI GLASSES",
    "type": "sunglasses",
