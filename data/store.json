@@ -29,6 +29,38 @@
  },
  "products": [
   {
+   "id": "P8PVSLS",
+   "name": "META AI GLASSES",
+   "type": "sunglasses",
+   "who": [
+    "women",
+    "men"
+   ],
+   "price": 35000,
+   "oldPrice": 40000,
+   "desc": "Premium Smart Glasses\n\nProduct Description\n\nExperience modern technology and stylish design with premium smart glasses. Designed for everyday use, these glasses combine smart functionality with a fashionable and comfortable frame.\n\nProduct Details\n\n- Frame Type: Smart Eyewear\n- Quality: High Quality\n- Design: Modern & Stylish\n- Frame Finish: Premium\n- Fit: Comfortable\n- Style: Contemporary\n- Condition: Brand New",
+   "images": [
+    "images/products/P8PVSLS-my8pvsltqmf.webp",
+    "images/products/P8PVSLS-my8pvslths0.webp",
+    "images/products/P8PVSLS-my8pvslt8sb.webp",
+    "images/products/P8PVSLS-my8pvslttw0.webp",
+    "images/products/P8PVSLS-my8pvslt3ai.webp",
+    "images/products/P8PVSLS-my8pvslt7no.webp"
+   ],
+   "colors": [],
+   "featured": false,
+   "soldOut": false,
+   "share": true,
+   "tryon": null,
+   "specs": {
+    "brand": "META AI",
+    "shape": "Round",
+    "material": "Sheet",
+    "uv": "UV400",
+    "warranty": "N/A"
+   }
+  },
+  {
    "id": "P8PR5IL",
    "name": "Attachment",
    "type": "glasses",
