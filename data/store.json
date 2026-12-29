@@ -29,6 +29,33 @@
  },
  "products": [
   {
+   "id": "P8QE4M1",
+   "name": "BOSS",
+   "type": "glasses",
+   "who": [
+    "women",
+    "men"
+   ],
+   "price": 3500,
+   "oldPrice": 4500,
+   "desc": "BOSS Premium Metal Optical Frame\n\nProduct Description\n\nA stylish, high-quality metal optical frame featuring a modern design and a refined finish. Its lightweight construction makes it ideal for comfortable everyday prescription wear.\n\nProduct Details\n\n- Brand Style: BOSS\n- Frame Material: High-Quality Metal\n- Quality: High-Quality First Copy\n- Frame Type: Optical Frame\n- Style: Modern & Elegant\n- Lens Compatibility: Prescription Lenses\n- Category: Eyeglasses\n- Condition: Brand New",
+   "images": [
+    "images/products/P8QE4M1-my8qe4m19uo.webp",
+    "images/products/P8QE4M1-my8qe4m1vga.webp",
+    "images/products/P8QE4M1-my8qe4m11yc.webp"
+   ],
+   "colors": [],
+   "featured": false,
+   "soldOut": false,
+   "share": true,
+   "tryon": null,
+   "specs": {
+    "brand": "BOSS",
+    "shape": "Square",
+    "material": "METAL"
+   }
+  },
+  {
    "id": "P8QBJEC",
    "name": "CARTIER",
    "type": "glasses",
