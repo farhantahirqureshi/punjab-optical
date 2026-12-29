@@ -29,6 +29,36 @@
  },
  "products": [
   {
+   "id": "P8VRJIW",
+   "name": "Ray-Ban",
+   "type": "glasses",
+   "who": [
+    "women",
+    "men"
+   ],
+   "price": 4500,
+   "oldPrice": 5500,
+   "desc": "Ray-Ban Style Premium Rimless Metal Optical Frames\n\nProduct Description\n\nExperience a sleek and sophisticated look with these premium rimless metal optical frames. Featuring a lightweight metal construction, elegant detailing and a minimalist rimless design, these frames are ideal for everyday prescription eyewear.\n\nProduct Details\n\n- Brand Style: Ray-Ban\n- Frame Material: High-Quality Metal\n- Frame Type: Rimless\n- Quality: High-Quality First Copy\n- Design: Lightweight & Minimalist\n- Style: Modern & Elegant\n- Lens Compatibility: Prescription Lenses\n- Category: Optical Frames\n- Condition: Brand",
+   "images": [
+    "images/products/P8VRJIW-my8vrjixvdi.webp",
+    "images/products/P8VRJIW-my8vrjixu4r.webp",
+    "images/products/P8VRJIW-my8vrjixzfz.webp",
+    "images/products/P8VRJIW-my8vrjixis7.webp",
+    "images/products/P8VRJIW-my8vrjixyid.webp",
+    "images/products/P8VRJIW-my8vrjixfv5.webp"
+   ],
+   "colors": [],
+   "featured": false,
+   "soldOut": false,
+   "share": true,
+   "tryon": null,
+   "specs": {
+    "brand": "Ray-Ban",
+    "shape": "Square",
+    "material": "METAL"
+   }
+  },
+  {
    "id": "P8TWIZV",
    "name": "MULTI BRAND'S",
    "type": "sunglasses",
