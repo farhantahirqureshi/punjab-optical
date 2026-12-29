@@ -29,6 +29,31 @@
  },
  "products": [
   {
+   "id": "P8QBJEC",
+   "name": "CARTIER",
+   "type": "glasses",
+   "who": [
+    "men"
+   ],
+   "price": 3500,
+   "oldPrice": 4500,
+   "desc": "Premium Cartier-Style Metal Optical Frame\n\nProduct Description\n\nAn elegant, high-quality metal optical frame featuring a luxurious design and sophisticated detailing. Designed for a stylish look and comfortable everyday wear.\n\nProduct Details\n\n- Brand Style: Cartier\n- Frame Material: Premium Metal\n- Quality: High Quality First Copy\n- Frame Type: Optical Frame\n- Style: Luxury & Elegant\n- Lens Compatibility: Prescription Lenses\n- Category: Eyeglasses\n- Condition: Brand New",
+   "images": [
+    "images/products/P8QBJEC-my8qbjedjwu.webp",
+    "images/products/P8QBJEC-my8qbjee4yp.webp"
+   ],
+   "colors": [],
+   "featured": false,
+   "soldOut": false,
+   "share": true,
+   "tryon": null,
+   "specs": {
+    "brand": "CARTIER",
+    "shape": "Square",
+    "material": "METAL"
+   }
+  },
+  {
    "id": "P8Q5E14",
    "name": "PRADA",
    "type": "glasses",
