@@ -29,6 +29,35 @@
  },
  "products": [
   {
+   "id": "P8PGFHD",
+   "name": "VERSACE",
+   "type": "glasses",
+   "who": [
+    "men"
+   ],
+   "price": 2500,
+   "oldPrice": 3000,
+   "desc": "A premium-quality sheet frame designed for everyday comfort and a stylish appearance. Featuring a smooth finish, durable construction and an elegant design, this frame is suitable for prescription lenses.",
+   "images": [
+    "images/products/P8PGFHD-my8pgfhdutz.webp",
+    "images/products/P8PGFHD-my8pgfhdb0b.webp",
+    "images/products/P8PGFHD-my8pgfhdtxk.webp",
+    "images/products/P8PGFHD-my8pgfhdijx.webp",
+    "images/products/P8PGFHD-my8pgfhd42t.webp"
+   ],
+   "colors": [],
+   "featured": false,
+   "soldOut": false,
+   "share": true,
+   "tryon": null,
+   "specs": {
+    "brand": "VERSACE",
+    "shape": "Square",
+    "material": "Sheet",
+    "warranty": "N/A"
+   }
+  },
+  {
    "id": "P8PDYH8",
    "name": "PRADA",
    "type": "glasses",
