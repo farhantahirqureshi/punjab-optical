@@ -29,6 +29,34 @@
  },
  "products": [
   {
+   "id": "P8QLDUG",
+   "name": "CARTIER",
+   "type": "glasses",
+   "who": [
+    "women",
+    "men"
+   ],
+   "price": 25000,
+   "oldPrice": 29000,
+   "desc": "Premium Metal Rimless Eyeglass Frames\nDiscover our premium collection of metal rimless eyeglass frames, featuring a sleek, lightweight design and elegant metallic detailing. Designed for everyday comfort, these frames offer a refined, minimalist look that complements both formal and casual styles. Suitable for prescription lenses, these timeless frames are an excellent choice for men and women.",
+   "images": [
+    "images/products/P8QLDUG-my8qlduhuly.webp",
+    "images/products/P8QLDUG-my8qlduhaae.webp",
+    "images/products/P8QLDUG-my8qlduh1ce.webp",
+    "images/products/P8QLDUG-my8qlduhkzd.webp"
+   ],
+   "colors": [],
+   "featured": false,
+   "soldOut": false,
+   "share": true,
+   "tryon": null,
+   "specs": {
+    "brand": "CARTIER",
+    "shape": "Square",
+    "material": "METAL"
+   }
+  },
+  {
    "id": "P8QGF11",
    "name": "Mont Blanc",
    "type": "glasses",
