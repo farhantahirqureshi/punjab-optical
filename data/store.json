@@ -29,6 +29,37 @@
  },
  "products": [
   {
+   "id": "P8PM3D2",
+   "name": "Multi BRAND'S",
+   "type": "glasses",
+   "who": [
+    "women",
+    "men"
+   ],
+   "price": 2500,
+   "oldPrice": 3500,
+   "desc": "A premium-quality sheet frame designed for everyday comfort and a stylish appearance. Featuring a smooth finish, durable construction and an elegant design, this frame is suitable for prescription lenses.",
+   "images": [
+    "images/products/P8PM3D2-my8pm3d2bpw.webp",
+    "images/products/P8PM3D2-my8pm3d2i8g.webp",
+    "images/products/P8PM3D2-my8pm3d20nn.webp",
+    "images/products/P8PM3D2-my8pm3d303c.webp",
+    "images/products/P8PM3D2-my8pm3d38nj.webp",
+    "images/products/P8PM3D2-my8pm3d3x40.webp"
+   ],
+   "colors": [],
+   "featured": false,
+   "soldOut": false,
+   "share": true,
+   "tryon": null,
+   "specs": {
+    "brand": "MULTI BRAND'S",
+    "shape": "Square",
+    "material": "Sheet",
+    "warranty": "N/A"
+   }
+  },
+  {
    "id": "P8PIJN6",
    "name": "BURBERRY",
    "type": "glasses",
