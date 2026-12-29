@@ -29,6 +29,30 @@
  },
  "products": [
   {
+   "id": "P8PBD4O",
+   "name": "PRADA",
+   "type": "glasses",
+   "who": [],
+   "price": 2200,
+   "oldPrice": 3000,
+   "desc": "A premium-quality sheet frame designed for everyday comfort and a stylish appearance. Featuring a smooth finish, durable construction and an elegant design, this frame is suitable for prescription lenses.",
+   "images": [
+    "images/products/P8PBD4O-my8pbd4of43.webp",
+    "images/products/P8PBD4O-my8pbd4ovcn.webp",
+    "images/products/P8PBD4O-my8pbd4o36s.webp"
+   ],
+   "colors": [],
+   "featured": false,
+   "soldOut": false,
+   "share": true,
+   "tryon": null,
+   "specs": {
+    "brand": "PRADA",
+    "shape": "Geometric",
+    "material": "Sheet"
+   }
+  },
+  {
    "id": "P8P8C0Q",
    "name": "Premium Fashion Quality",
    "type": "sunglasses",
