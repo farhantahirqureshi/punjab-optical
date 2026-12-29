@@ -29,6 +29,27 @@
  },
  "products": [
   {
+   "id": "P8TMFBK",
+   "name": "Cleaning and Care",
+   "type": "care",
+   "who": [],
+   "price": 350,
+   "oldPrice": 450,
+   "desc": "Premium Optical Glasses Cleaning Kit\n\nProduct Description\n\nKeep your eyeglasses and sunglasses clean and well-maintained with our premium optical cleaning kit. Designed for convenient everyday lens cleaning, this compact kit helps remove fingerprints, dust and smudges.\n\nProduct Details\n\n- Product Type: Optical Cleaning Kit\n- Quality: Premium\n- Includes: Lens Cleaning Spray, Microfiber Cloth, Mini Screwdriver & Nose Pads\n- Design: Compact & Portable\n- Suitable For: Eyeglasses & Sunglasses\n- Usage: Everyday Cleaning & Maintenance\n- Condition: Brand New",
+   "images": [
+    "images/products/P8TMFBK-my8tmfbk3w2.webp",
+    "images/products/P8TMFBK-my8tmfbks7e.webp"
+   ],
+   "colors": [],
+   "featured": false,
+   "soldOut": false,
+   "share": true,
+   "tryon": null,
+   "specs": {
+    "kind": "Cleaning spray"
+   }
+  },
+  {
    "id": "P8QLDUG",
    "name": "CARTIER",
    "type": "glasses",
