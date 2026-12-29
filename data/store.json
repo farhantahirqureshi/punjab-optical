@@ -29,6 +29,35 @@
  },
  "products": [
   {
+   "id": "P8TWIZV",
+   "name": "MULTI BRAND'S",
+   "type": "sunglasses",
+   "who": [
+    "women",
+    "men"
+   ],
+   "price": 2500,
+   "oldPrice": 3500,
+   "desc": "Premium Multi-Brand Metal Sunglasses\n\nProduct Description\n\nExplore our premium collection of high-quality metal sunglasses featuring sleek metallic finishes, modern designs and elegant detailing. Designed for everyday comfort and a sophisticated fashion look.\n\nProduct Details\n\n- Brand: Multi-Brand Collection\n- Frame Material: High-Quality Metal\n- Quality: Premium\n- Frame Design: Modern & Elegant\n- Finish: Premium Metallic Finish\n- Style: Fashion & Luxury\n- Category: Metal Sunglasses\n- Condition: Brand New",
+   "images": [
+    "images/products/P8TWIZV-my8twizwr8p.webp",
+    "images/products/P8TWIZV-my8twizwenj.webp",
+    "images/products/P8TWIZV-my8twizwqrh.webp",
+    "images/products/P8TWIZV-my8twizwian.webp",
+    "images/products/P8TWIZV-my8twizwxb9.webp",
+    "images/products/P8TWIZV-my8twizwpcj.webp"
+   ],
+   "colors": [],
+   "featured": false,
+   "soldOut": false,
+   "share": true,
+   "tryon": null,
+   "specs": {
+    "shape": "Square",
+    "uv": "UV 400"
+   }
+  },
+  {
    "id": "P8TMFBK",
    "name": "Cleaning and Care",
    "type": "care",
