@@ -29,6 +29,37 @@
  },
  "products": [
   {
+   "id": "P8P8C0Q",
+   "name": "Premium Fashion Quality",
+   "type": "sunglasses",
+   "who": [
+    "women"
+   ],
+   "price": 2500,
+   "oldPrice": 3500,
+   "desc": "Elegant oversized ladies sunglasses featuring a bold geometric frame, gradient lenses and beautifully textured temples. Designed for a luxurious and fashionable appearance.",
+   "images": [
+    "images/products/P8P8C0Q-my8p8c0rnmi.webp",
+    "images/products/P8P8C0Q-my8p8c0r4xn.webp",
+    "images/products/P8P8C0Q-my8p8c0rqoy.webp",
+    "images/products/P8P8C0Q-my8p8c0ro2i.webp",
+    "images/products/P8P8C0Q-my8p8c0rgf2.webp",
+    "images/products/P8P8C0Q-my8p8c0rwpu.webp"
+   ],
+   "colors": [],
+   "featured": false,
+   "soldOut": false,
+   "share": true,
+   "tryon": null,
+   "specs": {
+    "brand": "Brand: Multi-Brand (Premium First Copy)",
+    "shape": "Round",
+    "material": "Sheet",
+    "uv": "Uv 400",
+    "warranty": "N/A"
+   }
+  },
+  {
    "id": "S01",
    "name": "Round green sunglasses",
    "type": "sunglasses",
