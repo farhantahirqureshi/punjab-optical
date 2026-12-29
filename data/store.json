@@ -29,6 +29,37 @@
  },
  "products": [
   {
+   "id": "P8PR5IL",
+   "name": "Attachment",
+   "type": "glasses",
+   "who": [
+    "women",
+    "men"
+   ],
+   "price": 3500,
+   "oldPrice": 4000,
+   "desc": "A premium-quality sheet frame designed for everyday comfort and a stylish appearance. Featuring a smooth finish, durable construction and an elegant design, this frame is suitable for prescription lenses.",
+   "images": [
+    "images/products/P8PR5IL-my8pr5imndn.webp",
+    "images/products/P8PR5IL-my8pr5imqyr.webp",
+    "images/products/P8PR5IL-my8pr5imrii.webp",
+    "images/products/P8PR5IL-my8pr5ime8w.webp",
+    "images/products/P8PR5IL-my8pr5imwui.webp",
+    "images/products/P8PR5IL-my8pr5imczq.webp"
+   ],
+   "colors": [],
+   "featured": false,
+   "soldOut": false,
+   "share": true,
+   "tryon": null,
+   "specs": {
+    "brand": "MULTI BRAND'S",
+    "shape": "Square",
+    "material": "SHEET",
+    "warranty": "N/A"
+   }
+  },
+  {
    "id": "P8PO6AF",
    "name": "CARTIER",
    "type": "glasses",
