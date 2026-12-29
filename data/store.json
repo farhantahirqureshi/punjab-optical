@@ -29,6 +29,33 @@
  },
  "products": [
   {
+   "id": "P8VWRLB",
+   "name": "Ray-Ban Meta AI REPLICA",
+   "type": "glasses",
+   "who": [
+    "women",
+    "men"
+   ],
+   "price": 35000,
+   "oldPrice": 55000,
+   "desc": "Ray-Ban Meta AI Camera Glasses\n\nProduct Description\n\nExperience smart eyewear with Ray-Ban Meta AI Camera Glasses. Featuring a built-in camera, open-ear audio and voice control, these glasses let you capture photos, record videos and listen to music hands-free. The classic Ray-Ban design blends everyday style with smart technology.\n\nProduct Details\n\n- Brand: Ray-Ban\n- Category: Smart Glasses\n- Built-in Camera\n- Photo & Video Recording\n- Meta AI Voice Assistant\n- Bluetooth Connectivity\n- Open-Ear Speakers\n- Built-in Microphones\n- Hands-Free Calling\n- Rechargeable Battery\n- Prescription Lens Com",
+   "images": [
+    "images/products/P8VWRLB-my8vwrlbsi8.webp",
+    "images/products/P8VWRLB-my8vwrlbhew.webp",
+    "images/products/P8VWRLB-my8vwrlbl09.webp",
+    "images/products/P8VWRLB-my8vwrlb18w.webp"
+   ],
+   "colors": [],
+   "featured": false,
+   "soldOut": false,
+   "share": true,
+   "tryon": null,
+   "specs": {
+    "brand": "Ray-Ban",
+    "material": "SHEET"
+   }
+  },
+  {
    "id": "P8VRJIW",
    "name": "Ray-Ban",
    "type": "glasses",
