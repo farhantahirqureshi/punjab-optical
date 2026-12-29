@@ -29,6 +29,36 @@
  },
  "products": [
   {
+   "id": "P8PIJN6",
+   "name": "BURBERRY",
+   "type": "glasses",
+   "who": [
+    "women"
+   ],
+   "price": 3500,
+   "oldPrice": 4500,
+   "desc": "A premium-quality sheet frame designed for everyday comfort and a stylish appearance. Featuring a smooth finish, durable construction and an elegant design, this frame is suitable for prescription lenses.",
+   "images": [
+    "images/products/P8PIJN6-my8pijn865j.webp",
+    "images/products/P8PIJN6-my8pijn9tdp.webp",
+    "images/products/P8PIJN6-my8pijn9xdm.webp",
+    "images/products/P8PIJN6-my8pijn9xp1.webp",
+    "images/products/P8PIJN6-my8pijn9m9i.webp",
+    "images/products/P8PIJN6-my8pijn9yb9.webp"
+   ],
+   "colors": [],
+   "featured": false,
+   "soldOut": false,
+   "share": true,
+   "tryon": null,
+   "specs": {
+    "brand": "BURBERRY",
+    "shape": "Cat-eye",
+    "material": "Sheet",
+    "warranty": "N/A"
+   }
+  },
+  {
    "id": "P8PGFHD",
    "name": "VERSACE",
    "type": "glasses",
