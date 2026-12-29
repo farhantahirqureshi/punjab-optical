@@ -29,6 +29,35 @@
  },
  "products": [
   {
+   "id": "P8PDYH8",
+   "name": "PRADA",
+   "type": "glasses",
+   "who": [
+    "men"
+   ],
+   "price": 2500,
+   "oldPrice": 3000,
+   "desc": "A premium-quality sheet frame designed for everyday comfort and a stylish appearance. Featuring a smooth finish, durable construction and an elegant design, this frame is suitable for prescription lenses.",
+   "images": [
+    "images/products/P8PDYH8-my8pdyhflun.webp",
+    "images/products/P8PDYH8-my8pdyhgpqu.webp",
+    "images/products/P8PDYH8-my8pdyhhlh4.webp",
+    "images/products/P8PDYH8-my8pdyhilsg.webp",
+    "images/products/P8PDYH8-my8pdyhie12.webp"
+   ],
+   "colors": [],
+   "featured": false,
+   "soldOut": false,
+   "share": true,
+   "tryon": null,
+   "specs": {
+    "brand": "PRADA",
+    "shape": "Square",
+    "material": "Sheet",
+    "warranty": "N/A"
+   }
+  },
+  {
    "id": "P8PBD4O",
    "name": "PRADA",
    "type": "glasses",
