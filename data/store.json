@@ -29,6 +29,32 @@
  },
  "products": [
   {
+   "id": "PDHUSBX",
+   "name": "TOM FORD",
+   "type": "glasses",
+   "who": [
+    "women",
+    "men"
+   ],
+   "extra": [],
+   "price": 3500,
+   "oldPrice": 4500,
+   "desc": "Premium Metal Optical Frames\n\nProduct Description\n\nDiscover our premium collection of high-quality metal optical frames from various brands. Featuring lightweight construction, elegant designs and refined metallic finishes, these frames are designed for comfortable everyday prescription wear.\n\nProduct Details\n\n- Brand: Multi-Brand Collection\n- Frame Material: High-Quality Metal\n- Quality: Premium\n- Frame Finish: Elegant Metallic Finish\n- Style: Modern & Sophisticated\n- Lens Compatibility: Prescription Lenses\n- Category: Optical Eyeglasses\n- Condition: Brand New",
+   "images": [
+    "images/products/PDHUSBX-mydhusbxol1.webp",
+    "images/products/PDHUSBX-mydhusbxn2f.webp"
+   ],
+   "colors": [],
+   "featured": false,
+   "soldOut": false,
+   "share": true,
+   "tryon": null,
+   "specs": {
+    "brand": "TOM FORD",
+    "material": "Metal"
+   }
+  },
+  {
    "id": "PDHSRLY",
    "name": "TONMOY HILFIGER",
    "type": "glasses",
