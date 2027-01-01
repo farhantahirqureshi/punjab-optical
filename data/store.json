@@ -29,6 +29,26 @@
  },
  "products": [
   {
+   "id": "PDI9L6Z",
+   "name": "Ultimate PLUS",
+   "type": "glasses",
+   "who": [],
+   "extra": [],
+   "price": 650,
+   "oldPrice": null,
+   "desc": "Solite Contact Lens Solution\n\nProduct Description\n\nSolite Contact Lens Solution is designed for the daily care and maintenance of compatible contact lenses. It helps keep lenses clean and fresh, supporting comfortable everyday wear.\n\nProduct Details\n\n- Brand: Solite\n- Product Type: Contact Lens Solution\n- Category: Contact Lens Care\n- Usage: Daily Lens Maintenance\n- Suitable for: Compatible Contact Lenses\n- Condition: Brand New\n\nCare Instructions\n\nFollow the instructions on the bottle. Never use tap water to clean or store contact lenses.",
+   "images": [
+    "images/products/PDI9L6Z-mydi9l6zkj0.webp",
+    "images/products/PDI9L6Z-mydi9l6z0cg.webp"
+   ],
+   "colors": [],
+   "featured": false,
+   "soldOut": false,
+   "share": true,
+   "tryon": null,
+   "specs": {}
+  },
+  {
    "id": "PDI8LNW",
    "name": "P2",
    "type": "contacts",
