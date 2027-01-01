@@ -29,6 +29,33 @@
  },
  "products": [
   {
+   "id": "PDHSRLY",
+   "name": "TONMOY HILFIGER",
+   "type": "glasses",
+   "who": [
+    "women",
+    "men"
+   ],
+   "extra": [],
+   "price": 3500,
+   "oldPrice": 4500,
+   "desc": "Premium Sheet Optical Frames\n\nProduct Description\n\nDiscover our premium collection of high-quality sheet optical frames, featuring stylish designs, smooth polished finishes and durable construction. Designed for everyday prescription wear, these frames offer comfort, elegance and a fashionable appearance.\n\nProduct Details\n\n- Brand: Multi-Brand Collection\n- Frame Material: High-Quality Sheet\n- Quality: Premium\n- Frame Type: Full Rim\n- Frame Finish: Smooth & Polished\n- Style: Modern & Fashionable\n- Lens Compatibility: Prescription Lenses\n- Category: Optical Eyeglasses\n- Condition: Brand New",
+   "images": [
+    "images/products/PDHSRLY-mydhsrly9g2.webp",
+    "images/products/PDHSRLY-mydhsrly9hg.webp",
+    "images/products/PDHSRLY-mydhsrlyi33.webp"
+   ],
+   "colors": [],
+   "featured": false,
+   "soldOut": false,
+   "share": true,
+   "tryon": null,
+   "specs": {
+    "brand": "TOMMY HILFIGER",
+    "material": "METAL"
+   }
+  },
+  {
    "id": "PDHQNAK",
    "name": "MONT BLANC",
    "type": "glasses",
